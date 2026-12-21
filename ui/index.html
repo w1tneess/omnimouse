@@ -18,7 +18,7 @@
         </div>
         <div class="brand-text">
           <span class="brand-title">Sentinel Control</span>
-          <span class="brand-sub">v0.4.0 · M019</span>
+          <span class="brand-sub">v0.5.0 · M019</span>
         </div>
         <button class="icon-btn sidebar-toggle" id="sidebar-toggle" title="Collapse sidebar (Ctrl+B)" aria-label="Collapse sidebar">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -315,7 +315,10 @@
                     <h2>Lighting mode</h2>
                     <p id="led-mode-desc">Smoothly cycles and pulses through 1–7 custom colors</p>
                   </div>
+                <div class="btn-row">
+                  <button class="om-btn is-sm" id="btn-match-ui-led" title="Pick the closest app theme to your mouse LED color">Match UI theme</button>
                   <button class="om-btn is-sm is-primary" id="btn-apply-lighting">Apply LED</button>
+                </div>
                 </div>
                 <div class="mode-grid" id="led-mode-grid"></div>
               </div>
@@ -360,6 +363,7 @@
                   <button type="button" class="switch" id="sw-move-led" role="switch" aria-checked="true"></button>
                 </div>
 
+                <div class="poll-battery-hint hidden" id="move-led-hint">Note: "Turn off LEDs while moving" is ON — physical LEDs dim during motion to save battery.</div>
                 <div id="led-palette-section" class="palette-section"></div>
               </div>
             </div>

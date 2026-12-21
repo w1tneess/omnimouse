@@ -2,6 +2,25 @@
 
 All notable changes to Sentinel Control are documented in this file.
 
+## [0.5.0] - 2026-12-21
+
+### Added
+- **Windows Installer (`installer/sentinel-control.iss`):** Per-user Inno Setup 6 installer (`SentinelControl-Setup-0.5.0.exe`, no admin required by default, optional all-users dialog) with custom dark obsidian wizard banners, Start Menu shortcut, optional Desktop shortcut, clean Add/Remove Programs uninstaller, and `SHA256SUMS.txt` release checksums.
+- **Complete GitHub Governance & Security Docs:** Added `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_NOTICES.md`, and `.github/ISSUE_TEMPLATE/` (`bug_report.md`, `feature_request.md`).
+- **One-Click UI Theme Match (`Match UI theme`):** Matches the app accent theme to your active mouse LED/DPI color, plus a subtle reminder when *Turn off LEDs while moving* is enabled.
+
+### Changed
+- **Upgraded Sentinel Control Brand Logo (`assets/logo.svg` & multi-size `sentinel.ico`):** Redesigned into a metallic-and-emerald obsidian emblem modeled directly after the Cosmic Byte Sentinel honeycomb shell, legible from `512×512` down to `16×16` taskbar/tray icons.
+
+### Fixed
+- **Mouse ↔ Software Color & DPI Sync:**
+  - Fixed `ColorfulSteady` preview sampling (`6` stops skipped `multi_colors[3]` Yellow); now renders all `7` zones evenly left-to-right (`90deg`) matching the physical Sentinel diffuser layout (also aligned `ColorfulStreaming` and `Wave` to `90deg`).
+  - Added resettable `ledEpoch` animation phase clock so LED effects restart cleanly when applied or edited.
+  - Removed `.sentinel-wheel-layer` artificial saturation/brightness filter skew so wheel colors match DPI swatches accurately.
+  - Synced active hardware DPI stage and polling rate from live `0x20` status reads on launch and whenever the physical mouse state changes (without fighting unsaved local edits).
+  - Profile switches, Quick Presets, Command Palette switches, Reset, `.psf` Import, and JSON Import now write to the mouse immediately when **Auto-apply** is enabled, and writes while the wireless mouse is asleep display a wake reminder.
+- Fixed `Colorful steady` text clipping in the Overview `LED mode` KPI card by switching `.fig-value.fig-text` to `display: block` at `16px`.
+
 ## [0.4.0] - 2026-12-21
 
 ### Added

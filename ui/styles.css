@@ -925,7 +925,7 @@ h3 {
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   mix-blend-mode: screen;
-  filter: saturate(1.35) brightness(1.15);
+  filter: none;
 }
 
 .sentinel-pin {
@@ -1028,7 +1028,7 @@ h3 {
 /* Figures */
 .figure-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.02fr) minmax(0, 0.96fr) minmax(0, 1.28fr);
   gap: 12px;
 }
 
@@ -1061,7 +1061,10 @@ h3 {
 }
 
 .fig-value.fig-text {
-  font-size: 19px;
+  display: block;
+  margin-top: 13px;
+  font-size: 15px;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

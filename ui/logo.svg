@@ -1,113 +1,164 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <!-- Obsidian squircle chassis -->
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#191F27"/>
-      <stop offset="48%" stop-color="#0D1015"/>
-      <stop offset="100%" stop-color="#07090C"/>
+    <!-- Deep obsidian titanium squircle -->
+    <linearGradient id="chassis" x1="12%" y1="0%" x2="88%" y2="100%">
+      <stop offset="0%" stop-color="#1E2530"/>
+      <stop offset="45%" stop-color="#0E1217"/>
+      <stop offset="100%" stop-color="#06080B"/>
     </linearGradient>
-    <linearGradient id="rim" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
-      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#5DDE89" stop-opacity="0.22"/>
+    <linearGradient id="chassis-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="38%" stop-color="#9FB0C4" stop-opacity="0.10"/>
+      <stop offset="72%" stop-color="#3FE69B" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.52"/>
     </linearGradient>
-    <!-- Ambient phosphor core glow -->
-    <radialGradient id="aura" cx="50%" cy="46%" r="44%">
-      <stop offset="0%" stop-color="#5DDE89" stop-opacity="0.30"/>
-      <stop offset="55%" stop-color="#2BB57D" stop-opacity="0.10"/>
+
+    <!-- Ambient emerald-to-cyan phosphor glow behind mouse -->
+    <radialGradient id="aura" cx="50%" cy="54%" r="44%">
+      <stop offset="0%" stop-color="#3FE69B" stop-opacity="0.34"/>
+      <stop offset="48%" stop-color="#1BC5B8" stop-opacity="0.14"/>
       <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
     </radialGradient>
-    <!-- Sculpted metal/matte blade surfaces -->
-    <linearGradient id="blade-l" x1="15%" y1="10%" x2="85%" y2="95%">
-      <stop offset="0%" stop-color="#F2F6FA"/>
-      <stop offset="52%" stop-color="#C8D3DF"/>
-      <stop offset="100%" stop-color="#7B8796"/>
+
+    <!-- Top-edge glass sheen -->
+    <linearGradient id="sheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="blade-r" x1="85%" y1="10%" x2="15%" y2="95%">
+
+    <!-- Sculpted metallic-graphite mouse shell paddles -->
+    <linearGradient id="shell-l" x1="12%" y1="6%" x2="88%" y2="94%">
+      <stop offset="0%" stop-color="#F1F5F9"/>
+      <stop offset="28%" stop-color="#CFD9E5"/>
+      <stop offset="68%" stop-color="#8A99AA"/>
+      <stop offset="100%" stop-color="#4A5564"/>
+    </linearGradient>
+    <linearGradient id="shell-r" x1="88%" y1="6%" x2="12%" y2="94%">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="45%" stop-color="#D4DEE8"/>
-      <stop offset="100%" stop-color="#8793A2"/>
+      <stop offset="28%" stop-color="#D7E0EB"/>
+      <stop offset="68%" stop-color="#8E9DB0"/>
+      <stop offset="100%" stop-color="#475362"/>
     </linearGradient>
-    <!-- Sentinel emerald optical core -->
-    <linearGradient id="core" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#9BFFC0"/>
-      <stop offset="50%" stop-color="#5DDE89"/>
-      <stop offset="100%" stop-color="#19B57A"/>
+    <linearGradient id="palm-body" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#202833"/>
+      <stop offset="55%" stop-color="#11161D"/>
+      <stop offset="100%" stop-color="#0A0E12"/>
     </linearGradient>
-    <linearGradient id="arc" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#1FB87F" stop-opacity="0.15"/>
-      <stop offset="50%" stop-color="#7CFFB0"/>
-      <stop offset="100%" stop-color="#1FB87F" stop-opacity="0.15"/>
+
+    <!-- Signature Emerald -> Cyan electric light accent -->
+    <linearGradient id="neon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A7FFCA"/>
+      <stop offset="45%" stop-color="#41EA9A"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
     </linearGradient>
-    <filter id="glow" filterUnits="userSpaceOnUse" x="180" y="80" width="152" height="300">
-      <feGaussianBlur stdDeviation="14" result="blur"/>
+    <linearGradient id="neon-v" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#B5FFD6"/>
+      <stop offset="42%" stop-color="#45E89B"/>
+      <stop offset="100%" stop-color="#1CD0E8"/>
+    </linearGradient>
+
+    <!-- Crisp non-clipped Gaussian glows -->
+    <filter id="glow-core" filterUnits="userSpaceOnUse" x="150" y="70" width="212" height="360">
+      <feGaussianBlur stdDeviation="16" result="b"/>
       <feMerge>
-        <feMergeNode in="blur"/>
+        <feMergeNode in="b"/>
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
-    <filter id="softglow" filterUnits="userSpaceOnUse" x="80" y="260" width="352" height="210">
-      <feGaussianBlur stdDeviation="20"/>
+    <filter id="glow-hex" filterUnits="userSpaceOnUse" x="148" y="246" width="216" height="190">
+      <feGaussianBlur stdDeviation="11" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
     </filter>
+    <filter id="glow-arc" filterUnits="userSpaceOnUse" x="108" y="340" width="296" height="130">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+
+    <clipPath id="squircle-clip">
+      <rect x="20" y="20" width="472" height="472" rx="116"/>
+    </clipPath>
+    <clipPath id="mouse-silhouette">
+      <path d="M242 94 L196 104 C158 113 136 146 135 190 L132 308 C131 378 184 426 256 426 C328 426 381 378 380 308 L377 190 C376 146 354 113 316 104 L270 94 Z"/>
+    </clipPath>
   </defs>
 
-  <!-- Squircle container -->
-  <rect x="20" y="20" width="472" height="472" rx="116" fill="url(#bg)"/>
-  <rect x="20.75" y="20.75" width="470.5" height="470.5" rx="115.25" fill="none" stroke="url(#rim)" stroke-width="2.5"/>
-
-  <!-- Subtle corner sheen & aura -->
-  <circle cx="256" cy="240" r="185" fill="url(#aura)"/>
-
-  <!-- Precision sensor reticle ring (ultra-subtle geometric anchor) -->
-  <circle cx="256" cy="256" r="154" fill="none" stroke="#5DDE89" stroke-opacity="0.09" stroke-width="1.5" stroke-dasharray="6 10"/>
-
-  <!-- Ambient underglow behind sentinel wings -->
-  <path d="M180 342 C210 388 302 388 332 342" fill="none" stroke="#5DDE89" stroke-opacity="0.55" stroke-width="16" stroke-linecap="round" filter="url(#softglow)"/>
-
-  <!-- Left sculpted Sentinel blade (sleek wing + mouse shell) -->
-  <path d="M236 108
-           C168 114 134 168 134 240
-           C134 294 152 338 192 368
-           L233 399
-           C238 403 243 399 243 392
-           L243 340
-           C243 334 239 328 234 324
-           L212 306
-           C190 288 180 264 180 232
-           C180 192 198 168 225 160
-           C232 158 236 152 236 144
-           Z"
-        fill="url(#blade-l)"/>
-
-  <!-- Right sculpted Sentinel blade (mirrored) -->
-  <path d="M276 108
-           C344 114 378 168 378 240
-           C378 294 360 338 320 368
-           L279 399
-           C274 403 269 399 269 392
-           L269 340
-           C269 334 273 328 278 324
-           L300 306
-           C322 288 332 264 332 232
-           C332 192 314 168 287 160
-           C280 158 276 152 276 144
-           Z"
-        fill="url(#blade-r)"/>
-
-  <!-- Optical scroll-wheel / Sentinel crest diamond core -->
-  <g filter="url(#glow)">
-    <rect x="234" y="138" width="44" height="92" rx="22" fill="url(#core)"/>
-    <path d="M256 266 L282 296 L256 326 L230 296 Z" fill="url(#core)"/>
+  <!-- App squircle chassis -->
+  <rect x="20" y="20" width="472" height="472" rx="116" fill="url(#chassis)"/>
+  <g clip-path="url(#squircle-clip)">
+    <!-- Subtle diagonal upper glass reflection -->
+    <ellipse cx="180" cy="40" rx="280" ry="155" fill="url(#sheen)"/>
+    <!-- Back phosphor aura -->
+    <circle cx="256" cy="276" r="196" fill="url(#aura)"/>
+    <!-- Precision optical reticle ring -->
+    <circle cx="256" cy="256" r="186" fill="none" stroke="#4CE89E" stroke-opacity="0.11" stroke-width="1.5" stroke-dasharray="5 12"/>
   </g>
-  <!-- Crisp machined inner highlight inside wheel pill -->
-  <rect x="249" y="158" width="14" height="30" rx="7" fill="#0B1310" fill-opacity="0.35"/>
-  <!-- Tiny precision lens pupil inside diamond -->
-  <circle cx="256" cy="296" r="6.5" fill="#08130E"/>
+  <rect x="21.25" y="21.25" width="469.5" height="469.5" rx="114.75" fill="none" stroke="url(#chassis-rim)" stroke-width="2.5"/>
 
-  <!-- Luminous rear diffuser arc -->
-  <path d="M174 360 C210 418 302 418 338 360" fill="none" stroke="url(#arc)" stroke-width="6" stroke-linecap="round"/>
+  <!-- Under-mouse luminous reflection arc -->
+  <path d="M168 386 C206 436 306 436 344 386" fill="none" stroke="url(#neon)" stroke-opacity="0.58" stroke-width="18" stroke-linecap="round" filter="url(#glow-arc)"/>
 
-  <!-- Top-left micro-gloss arc -->
-  <path d="M148 182 C156 142 186 118 228 112" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
-  <path d="M364 182 C356 142 326 118 284 112" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+  <!-- Mouse base body (dark machined lower palm chassis) -->
+  <path d="M242 94 L196 104 C158 113 136 146 135 190 L132 308 C131 378 184 426 256 426 C328 426 381 378 380 308 L377 190 C376 146 354 113 316 104 L270 94 Z"
+        fill="url(#palm-body)" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2.5"/>
+
+  <!-- Upper sculpted click paddles (bold titanium silver for instant contrast at 16px!) -->
+  <g clip-path="url(#mouse-silhouette)">
+    <!-- Left click paddle -->
+    <path d="M244 88 L124 88 L124 238 C160 250 202 256 244 256 Z" fill="url(#shell-l)"/>
+    <!-- Right click paddle -->
+    <path d="M268 88 L388 88 L388 238 C352 250 310 256 268 256 Z" fill="url(#shell-r)"/>
+    <!-- Machined seam shadow -->
+    <path d="M124 239 C168 253 212 258 256 258 C300 258 344 253 388 239" fill="none" stroke="#06080B" stroke-width="7"/>
+    <!-- Highlight bevel just below paddles -->
+    <path d="M132 246 C172 259 214 264 256 264 C298 264 340 259 380 246" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5"/>
+    <!-- Center scroll well recess -->
+    <rect x="234" y="88" width="44" height="170" rx="18" fill="#070A0E"/>
+    <!-- Top chamfered rim highlights -->
+    <path d="M142 152 C152 124 178 106 238 98" fill="none" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="3" stroke-linecap="round"/>
+    <path d="M370 152 C360 124 334 106 274 98" fill="none" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Subtle outer contour edge for crisp separation at all sizes -->
+  <path d="M242 94 L196 104 C158 113 136 146 135 190 L132 308 C131 378 184 426 256 426 C328 426 381 378 380 308 L377 190 C376 146 354 113 316 104 L270 94 Z"
+        fill="none" stroke="url(#chassis-rim)" stroke-width="2"/>
+
+  <!-- Luminous scroll wheel flanking pipes + ribbed core -->
+  <g filter="url(#glow-core)">
+    <rect x="238" y="114" width="9" height="84" rx="4.5" fill="url(#neon-v)"/>
+    <rect x="265" y="114" width="9" height="84" rx="4.5" fill="url(#neon-v)"/>
+  </g>
+  <rect x="249" y="120" width="14" height="72" rx="6" fill="#171D26" stroke="#364252" stroke-width="1"/>
+  <g fill="#5C6B7E" opacity="0.85">
+    <rect x="251" y="131" width="10" height="3.2" rx="1.6"/>
+    <rect x="251" y="141" width="10" height="3.2" rx="1.6"/>
+    <rect x="251" y="151" width="10" height="3.2" rx="1.6"/>
+    <rect x="251" y="161" width="10" height="3.2" rx="1.6"/>
+    <rect x="251" y="171" width="10" height="3.2" rx="1.6"/>
+    <rect x="251" y="181" width="10" height="3.2" rx="1.6"/>
+  </g>
+
+  <!-- Slim luminous DPI button -->
+  <rect x="248" y="213" width="16" height="30" rx="8" fill="#10151C" stroke="url(#neon-v)" stroke-width="3"/>
+
+  <!-- Iconic elongated vertical Sentinel honeycomb matrix (9 glowing cells) -->
+  <g filter="url(#glow-hex)" fill="url(#neon)">
+    <!-- Row 1 (3 cells) -->
+    <polygon points="212,276 226,286 226,306 212,316 198,306 198,286"/>
+    <polygon points="256,276 270,286 270,306 256,316 242,306 242,286"/>
+    <polygon points="300,276 314,286 314,306 300,316 286,306 286,286"/>
+    <!-- Row 2 (4 cells, staggered) -->
+    <polygon points="190,316 204,326 204,346 190,356 176,346 176,326"/>
+    <polygon points="234,316 248,326 248,346 234,356 220,346 220,326"/>
+    <polygon points="278,316 292,326 292,346 278,356 264,346 264,326"/>
+    <polygon points="322,316 336,326 336,346 322,356 308,346 308,326"/>
+    <!-- Row 3 (2 cells anchoring tail curve) -->
+    <polygon points="212,356 226,366 226,384 212,394 198,384 198,366" opacity="0.92"/>
+    <polygon points="256,356 270,366 270,384 256,394 242,384 242,366"/>
+    <polygon points="300,356 314,366 314,384 300,394 286,384 286,366" opacity="0.92"/>
+  </g>
+
+  <!-- Crisp rear diffuser rim -->
+  <path d="M180 398 C214 422 298 422 332 398" fill="none" stroke="url(#neon)" stroke-width="5" stroke-linecap="round" opacity="0.88"/>
 </svg>

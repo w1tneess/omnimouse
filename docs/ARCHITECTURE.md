@@ -7,7 +7,8 @@ Sentinel Control is a single-binary pure-Rust Windows desktop application (`wry`
 | File | Responsibility |
 | --- | --- |
 | `build.rs` | Compiles `assets/sentinel.ico` via Windows Kits `rc.exe` into the executable's PE icon resource (zero external crates). |
-| `assets/logo.svg` / `sentinel.ico` | Master geometric Sentinel emblem and multi-resolution Windows icon (`16–256 px`). |
+| `assets/logo.svg` / `sentinel.ico` | Flagship metallic-and-emerald Sentinel honeycomb emblem and multi-resolution Windows icon (`16–256 px`). |
+| `installer/sentinel-control.iss` | Inno Setup 6 Windows installer definition producing `SentinelControl-Setup-<ver>.exe` with custom wizard banners (`installer/assets/*.bmp`), per-user default install, Start Menu/Desktop shortcuts, and clean uninstaller. |
 | `src/main.rs` | `tao` native window (`1240×810`, min `960×640`), Windows 11 dark titlebar (`DWMWA_USE_IMMERSIVE_DARK_MODE`), embedded RGBA window icon, `wry` custom protocol asset server, JSON IPC bridge (`window.ipc.postMessage` ↔ `evaluate_script`), Save & Exit, opt-in tray/auto-switch orchestration, and 450 ms UI state push loop. |
 | `src/tray_win.rs` | Opt-in pure-Win32 `Shell_NotifyIconW` tray icon loading embedded PE icon resource ID `1`, live deduplicated battery tooltip, low-battery warning balloon, and Open / Refresh / Exit popup menu (removed cleanly when disabled or on exit). |
 | `src/protocol.rs` | Pure, unit-tested protocol codec for Cosmic Byte Sentinel (`M019` / `PMW3325`): 59-step DPI ladder, 33-byte `0x0C` framing, all 10 LED modes, buttons, chunked macros, `0x20` status decoder, and `0x05` input-event decoder. |
@@ -17,7 +18,7 @@ Sentinel Control is a single-binary pure-Rust Windows desktop application (`wry`
 | `ui/index.html` | 7-page desktop layout (`Overview`, `DPI stages`, `LED lighting`, `Performance`, `Buttons`, `Macros`, `Windows & HID`), collapsible sidebar, topbar, floating pending-changes bar, and toast stack. |
 | `ui/styles.css` | OpenMouse-inspired obsidian design tokens, 6 themes, specular card sheen, inset wells, sliding segmented controls, 36×20 switches, accent-filled range sliders, reduced-motion guard, and hover-gated micro-interactions. |
 | `ui/mouse/sentinel-*.png` | Clean transparent cutout (`437×828`) from a sharp studio remaster of the real Cosmic Byte Sentinel paired with separate elongated-honeycomb RGB and scroll-wheel DPI light-pipe masks (`386 KiB` total, embedded via `include_bytes!`). |
-| `ui/app.js` | Real Sentinel photo stage with live 60fps mask-composited RGB simulation across all 10 hardware modes, interactive frosted-glass button pins (`1–6`), `Ctrl+K` Command Palette (`Ctrl+Q` Save & Exit), live macro recorder & timeline editor, JSON backup triggers, non-disruptive `renderSystemLive()` snapshot refresh, ambient phosphor ASCII field canvas, Polling Rate oscilloscope canvas, and IPC state binding. |
+| `ui/app.js` | Real Sentinel photo stage with live 60fps mask-composited RGB simulation across all 10 hardware modes (7-zone `ColorfulSteady`, `ledEpoch` phase sync, `Match UI theme`), interactive frosted-glass button pins (`1–6`), `Ctrl+K` Command Palette (`Ctrl+Q` Save & Exit), live macro recorder & timeline editor, JSON backup triggers, non-disruptive `renderSystemLive()` snapshot refresh, ambient phosphor ASCII field canvas, Polling Rate oscilloscope canvas, and IPC state binding. |
 | `ui/fonts/DMSans-Variable.ttf` | Self-hosted DM Sans variable font (SIL OFL 1.1; license in `ui/fonts/DM-Sans-OFL.txt`). |
 
 ## Threading Model

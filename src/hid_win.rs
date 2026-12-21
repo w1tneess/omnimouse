@@ -784,10 +784,15 @@ fn worker_loop(
                 }
                 HidCommand::ApplyProfile(p) => {
                     let res = apply_full_profile(handle.as_ref(), &mut seq, &p, &logs, &snap);
+                    let sleeping = snap.lock().ok().and_then(|s| s.status.as_ref().map(|st| !st.linked)).unwrap_or(false);
                     let _ = evt_tx.send(match res {
                         Ok(()) => HidEvent::Toast {
                             ok: true,
-                            message: format!("Applied profile \"{}\" to Cosmic Byte Sentinel", p.name),
+                            message: if sleeping {
+                                format!("Sent \"{}\" — mouse is sleeping, move it to sync", p.name)
+                            } else {
+                                format!("Applied profile \"{}\" to Cosmic Byte Sentinel", p.name)
+                            },
                         },
                         Err(e) => HidEvent::Toast { ok: false, message: e },
                     });
@@ -825,8 +830,16 @@ fn worker_loop(
                             h, &mut seq, cmd::LIGHTING, 0x01, &build_lighting_data(&p.lighting),
                             &format!("Write Lighting {} (0x08)", p.lighting.mode.label()), &logs,
                         );
+                        let sleeping = snap.lock().ok().and_then(|s| s.status.as_ref().map(|st| !st.linked)).unwrap_or(false);
                         let _ = evt_tx.send(match r {
-                            Ok(()) => HidEvent::Toast { ok: true, message: format!("LED set to {}", p.lighting.mode.label()) },
+                            Ok(()) => HidEvent::Toast {
+                                ok: true,
+                                message: if sleeping {
+                                    format!("LED queued ({}) — move mouse to wake & sync", p.lighting.mode.label())
+                                } else {
+                                    format!("LED synced to {}", p.lighting.mode.label())
+                                },
+                            },
                             Err(e) => HidEvent::Toast { ok: false, message: e },
                         });
                     }

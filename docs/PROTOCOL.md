@@ -74,7 +74,7 @@ Decodes to: `model="M019"`, `sensor=0x25 (PMW3325)`, `active_stage=0`, `enabled_
 
 ## LED Lighting Modes (`0x08`)
 
-Every lighting payload begins with `[mode, level]` where `level = ((brightness + 1) << 4) | (speed + 1)` (`brightness` `0..=3` → `1..=4`, `speed` `0..=2` → `1..=3`).
+Every lighting payload begins with `[mode, level]` where `level = ((brightness + 1) << 4) | (speed + 1)` (`brightness` `0..=3` → `1..=4`, `speed` `0..=2` → `1..=3`). Disassembly of `CosmicByteSentinel.exe` (`0x430B13..0x431484`) confirms exact `0x08` report framing (`pkt[5]=0x01`, `pkt[6]=len`), brightness in the high nibble (`0x9BA255`), speed in the low nibble (`0x9BA24B`), and `R, G, B` byte order unpacked from Win32 `COLORREF` (`0x00BBGGRR`).
 
 | Mode ID | Name | Extra Payload | Total Data Len |
 | --- | --- | --- | --- |

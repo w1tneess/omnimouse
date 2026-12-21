@@ -1,4 +1,4 @@
-/* Sentinel Control v0.4.0 — Fulfilling Edition over native Rust Win32 HID IPC */
+/* Sentinel Control v0.5.0 — Synced RGB, Upgraded Brand, Installer & Complete Docs */
 
 const PMW3325_LADDER = [
   200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000,2100,
@@ -76,7 +76,37 @@ const state = {
   lastSavedSnapshot: null,
   tester: { samples: [], lastT: 0, peak: 0, events: 0, cur: 0, avg: 0 },
   dblLast: 0,
+  ledEpoch: performance.now(),
 };
+
+function resetLedEpoch() {
+  state.ledEpoch = performance.now();
+}
+
+function closestThemeToRgb(rgb) {
+  let best = THEMES[0], bestD = Infinity;
+  for (const t of THEMES) {
+    const tr = hexToRgb(t.hex);
+    const d = (tr[0]-rgb[0])**2 + (tr[1]-rgb[1])**2 + (tr[2]-rgb[2])**2;
+    if (d < bestD) { bestD = d; best = t; }
+  }
+  return best;
+}
+
+function matchUiThemeToMouseLed() {
+  const p = activeProfile();
+  if (!p) return;
+  const l = p.lighting;
+  let refRgb = p.dpi.stages[p.dpi.active_stage]?.color || [93, 222, 137];
+  if (l.mode === "Steady") refRgb = l.steady_color;
+  else if (l.mode === "Breathing" && l.breathing_colors?.length) refRgb = l.breathing_colors[0];
+  else if (l.mode === "Flicker" && l.flicker_colors?.length) refRgb = l.flicker_colors[0];
+  else if (l.mode === "ColorfulSteady" && l.multi_colors?.length) refRgb = l.multi_colors[0];
+  const t = closestThemeToRgb(refRgb);
+  applyTheme(t.id);
+  if (state.app) { state.app.accent = t.rust; send("save_state", { state: state.app }); }
+  showToast(`Matched app theme to ${t.label}`, true);
+}
 
 function send(type, payload = {}) {
   if (window.ipc && window.ipc.postMessage) {
@@ -175,7 +205,7 @@ function createMouseSvg(prefix, showPins = true) {
 
 function sampleLed(cfg, timeSec, zone) {
   if (!cfg) return [93, 222, 137];
-  const bright = [0.3, 0.55, 0.78, 1.0][cfg.brightness] ?? 1.0;
+  const bright = [0.36, 0.58, 0.8, 1.0][cfg.brightness] ?? 1.0;
   const speed = [0.38, 0.78, 1.4][cfg.speed] ?? 0.78;
   const t = timeSec * speed;
   const dir = cfg.direction === 1 ? -1 : 1;
@@ -183,23 +213,23 @@ function sampleLed(cfg, timeSec, zone) {
 
   switch (cfg.mode) {
     case "Off": return [44, 48, 56];
-    case "ColorfulStreaming": return scale(hsvRgb(t * 0.24 * dir + zone * 0.65, 0.88, 1), bright);
+    case "ColorfulStreaming": return scale(hsvRgb(t * 0.24 * dir + zone * 0.85, 0.92, 1), bright);
     case "Breathing": {
       const list = cfg.breathing_colors?.length ? cfg.breathing_colors : [[93,222,137]];
       const idx = Math.floor(t * 0.35) % list.length;
-      const pulse = Math.max(0.1, 0.5 - 0.5 * Math.cos(t * Math.PI * 2 * 0.35));
+      const pulse = Math.max(0.08, 0.5 - 0.5 * Math.cos(t * Math.PI * 2 * 0.35));
       return scale(list[idx], bright * pulse);
     }
     case "Steady": return scale(cfg.steady_color || [93,222,137], bright);
-    case "Neon": return scale(hsvRgb(t * 0.2, 0.92, 1), bright);
+    case "Neon": return scale(hsvRgb(t * 0.2, 0.95, 1), bright);
     case "Tail": {
       const head = ((t * 0.65) % 1 + 1) % 1;
       const d = ((zone - head) % 1 + 1) % 1;
-      return scale(hsvRgb(t * 0.14 + zone * 0.22, 0.86, 1), bright * Math.max(0.1, 1 - d * 1.4));
+      return scale(hsvRgb(t * 0.14 + zone * 0.22, 0.9, 1), bright * Math.max(0.1, 1 - d * 1.4));
     }
     case "ColorfulSteady": {
       const cols = cfg.multi_colors || [[255,0,0],[0,255,0],[0,0,255],[255,255,0],[0,255,255],[255,0,255],[255,255,255]];
-      const i = Math.min(cols.length - 1, Math.floor(zone * cols.length));
+      const i = Math.min(cols.length - 1, Math.round(zone * (cols.length - 1)));
       return scale(cols[i], bright);
     }
     case "Flicker": {
@@ -210,11 +240,11 @@ function sampleLed(cfg, timeSec, zone) {
     case "Tailing": {
       const head = ((t * 0.85 * dir) % 1 + 1) % 1;
       const d = Math.min(Math.abs(zone - head), 1 - Math.abs(zone - head));
-      return scale(hsvRgb(head + zone * 0.4, 0.9, 1), bright * Math.max(0.12, 1 - d * 3));
+      return scale(hsvRgb(head + zone * 0.4, 0.92, 1), bright * Math.max(0.12, 1 - d * 3));
     }
     case "Wave": {
       const w = 0.5 + 0.5 * Math.sin(t * 2.4 + zone * 5);
-      return scale(hsvRgb(t * 0.16 + zone * 0.5, 0.9, 0.4 + 0.6 * w), bright);
+      return scale(hsvRgb(t * 0.16 + zone * 0.5, 0.92, 0.4 + 0.6 * w), bright);
     }
     default: return [93, 222, 137];
   }
@@ -267,17 +297,19 @@ function initAsciiField() {
 function animateLeds(now) {
   const prof = activeProfile();
   if (prof) {
-    const t = now * 0.001;
+    const t = Math.max(0, (now - state.ledEpoch) * 0.001);
     const isOff = prof.lighting.mode === "Off";
+    const stopCount = prof.lighting.mode === "ColorfulSteady" ? 6 : 5;
     const stops = [];
-    for (let i = 0; i <= 5; i++) {
-      stops.push(`${rgbCss(sampleLed(prof.lighting, t, i / 5))} ${Math.round((i / 5) * 100)}%`);
+    for (let i = 0; i <= stopCount; i++) {
+      stops.push(`${rgbCss(sampleLed(prof.lighting, t, i / stopCount))} ${Math.round((i / stopCount) * 100)}%`);
     }
     const cMid = sampleLed(prof.lighting, t, 0.5);
     const dpiRgb = prof.dpi.stages[prof.dpi.active_stage]?.color || [93, 222, 137];
+    const angle = (prof.lighting.mode === "ColorfulSteady" || prof.lighting.mode === "ColorfulStreaming" || prof.lighting.mode === "Wave") ? "90deg" : "125deg";
     const grad = isOff
       ? "none"
-      : `linear-gradient(125deg, ${stops.join(",")})`;
+      : `linear-gradient(${angle}, ${stops.join(",")})`;
     const wheelCss = rgbCss(dpiRgb);
 
     ["ov", "lt", "bt"].forEach((p) => {
@@ -315,6 +347,9 @@ function animateLeds(now) {
 function markDirty(autoCmd = null) {
   state.dirty += 1;
   send("save_state", { state: state.app });
+  if (autoCmd && (autoCmd.type === "apply_lighting" || autoCmd.type === "apply_profile")) {
+    resetLedEpoch();
+  }
   if (state.app?.auto_apply && autoCmd) {
     send(autoCmd.type, autoCmd);
     state.dirty = 0;
@@ -586,6 +621,8 @@ function renderLightingPage() {
   document.getElementById("row-speed").classList.toggle("hidden", !meta.speed);
   document.getElementById("row-direction").classList.toggle("hidden", !meta.dir);
   document.getElementById("sw-move-led").setAttribute("aria-checked", String(prof.lights_off_on_move));
+  const moveHint = document.getElementById("move-led-hint");
+  if (moveHint) moveHint.classList.toggle("hidden", !prof.lights_off_on_move || l.mode === "Off");
 
   renderSegmented("seg-brightness", [[0,"25%"],[1,"50%"],[2,"75%"],[3,"100%"]], l.brightness, (v) => {
     l.brightness = v; markDirty({ type: "apply_lighting", profile: prof }); renderAll();
@@ -1159,8 +1196,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }));
       state.app.profiles.forEach((prof, i) => list.push({
         label: `Switch profile: ${prof.name}`, group: "Profile",
-        run: () => { state.app.active_profile = i; markDirty(); renderAll(); },
+        run: () => { state.app.active_profile = i; markDirty({ type: "apply_profile", profile: activeProfile() }); renderAll(); },
       }));
+      list.push({ label: "Match UI theme to active LED", group: "Appearance", run: matchUiThemeToMouseLed });
     }
     THEMES.forEach((t) => list.push({
       label: `Theme: ${t.label}`, group: "Appearance",
@@ -1246,14 +1284,14 @@ document.addEventListener("DOMContentLoaded", () => {
   // Topbar & pending bar
   document.getElementById("profile-select").onchange = (e) => {
     state.app.active_profile = parseInt(e.target.value, 10);
-    markDirty(); renderAll();
+    markDirty({ type: "apply_profile", profile: activeProfile() }); renderAll();
   };
   document.getElementById("auto-apply-toggle").onclick = () => {
     state.app.auto_apply = !state.app.auto_apply;
     send("save_state", { state: state.app });
     renderAll();
   };
-  const applyAll = () => { send("apply_profile", { profile: activeProfile() }); state.dirty = 0; state.lastSavedSnapshot = JSON.stringify(state.app); updatePendingBar(); };
+  const applyAll = () => { resetLedEpoch(); send("apply_profile", { profile: activeProfile() }); state.dirty = 0; state.lastSavedSnapshot = JSON.stringify(state.app); updatePendingBar(); };
   const saveAndExit = () => { send("save_and_exit", { profile: activeProfile() }); };
   document.getElementById("btn-apply-all").onclick = applyAll;
   document.getElementById("btn-save-exit").onclick = saveAndExit;
@@ -1318,7 +1356,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-log-clear").onclick = () => { send("clear_logs"); state.logs = []; renderSystemPage(); };
 
   document.getElementById("btn-apply-dpi").onclick = () => { send("apply_dpi", { profile: activeProfile() }); state.dirty = 0; updatePendingBar(); };
-  document.getElementById("btn-apply-lighting").onclick = () => { send("apply_lighting", { profile: activeProfile() }); state.dirty = 0; updatePendingBar(); };
+  document.getElementById("btn-apply-lighting").onclick = () => { resetLedEpoch(); send("apply_lighting", { profile: activeProfile() }); state.dirty = 0; updatePendingBar(); };
+  document.getElementById("btn-match-ui-led").onclick = matchUiThemeToMouseLed;
 
   // Quick presets
   document.querySelectorAll("[data-preset]").forEach((b) => {
@@ -1329,7 +1368,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (k === "office") { p.polling_hz=250; p.debounce_ms=8; p.sleep_minutes=5; p.lights_off_on_move=true; p.lighting.mode="Steady"; p.lighting.brightness=1; }
       if (k === "gaming") { p.polling_hz=1000; p.lift_off_mm=1; p.debounce_ms=2; p.sleep_minutes=8; p.lights_off_on_move=false; p.lighting.mode="ColorfulStreaming"; p.lighting.brightness=2; }
       if (k === "esports") { p.polling_hz=1000; p.lift_off_mm=1; p.debounce_ms=0; p.sleep_minutes=10; p.lights_off_on_move=true; p.motion_wakeup=true; p.lighting.mode="Off"; }
-      markDirty(); renderAll(); showToast(`Loaded "${b.querySelector(".preset-name").textContent}" preset`);
+      markDirty({ type: "apply_profile", profile: p }); renderAll(); showToast(`Loaded "${b.querySelector(".preset-name").textContent}" preset`);
     };
   });
 

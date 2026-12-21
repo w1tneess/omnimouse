@@ -129,6 +129,38 @@ fn format_tray_tip(snap: &hid_win::DeviceSnapshot) -> String {
     }
 }
 
+fn sync_hw_status_into_state(
+    st: &mut AppState,
+    snap: &hid_win::DeviceSnapshot,
+    last_hw_stage: &mut Option<u8>,
+    last_hw_hz: &mut Option<u16>,
+) -> Option<(u8, Option<u16>)> {
+    let hw = snap.status.as_ref()?;
+    if !hw.linked {
+        return None;
+    }
+    let stage_changed = *last_hw_stage != Some(hw.active_stage);
+    let hz_changed = hw.polling_hz.is_some() && *last_hw_hz != hw.polling_hz;
+    if !stage_changed && !hz_changed {
+        return None;
+    }
+    *last_hw_stage = Some(hw.active_stage);
+    if hw.polling_hz.is_some() {
+        *last_hw_hz = hw.polling_hz;
+    }
+    let idx = st.active_profile;
+    let prof = st.profiles.get_mut(idx)?;
+    if stage_changed {
+        prof.dpi.active_stage = hw.active_stage;
+    }
+    if hz_changed {
+        if let Some(hz) = hw.polling_hz {
+            prof.polling_hz = hz;
+        }
+    }
+    Some((prof.dpi.active_stage, hw.polling_hz))
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
@@ -155,6 +187,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let mut low_batt_notified = false;
     let mut last_tray_tip = String::new();
+    let mut last_hw_stage: Option<u8> = None;
+    let mut last_hw_hz: Option<u16> = None;
     let mut last_fg_check = Instant::now();
     let mut last_switched_profile: Option<usize> = None;
 
@@ -242,6 +276,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
 
                 let snap = bridge.snapshot();
+                if let Some((active_stage, polling_hz)) = sync_hw_status_into_state(
+                    &mut app_state.borrow_mut(),
+                    &snap,
+                    &mut last_hw_stage,
+                    &mut last_hw_hz,
+                ) {
+                    push_js(&webview, &json!({
+                        "type": "live_input",
+                        "active_stage": active_stage,
+                        "polling_hz": polling_hz,
+                    }));
+                }
                 if tray.is_active() {
                     let tip = format_tray_tip(&snap);
                     if tip != last_tray_tip {
@@ -315,10 +361,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 };
                 match msg {
                     IpcMessage::Ready => {
+                        let snap = bridge.snapshot();
+                        let _ = sync_hw_status_into_state(
+                            &mut app_state.borrow_mut(),
+                            &snap,
+                            &mut last_hw_stage,
+                            &mut last_hw_hz,
+                        );
                         push_js(&webview, &json!({
                             "type": "init",
                             "state": &*app_state.borrow(),
-                            "snapshot": bridge.snapshot(),
+                            "snapshot": snap,
                             "logs": bridge.logs(),
                             "win_mouse": read_system_mouse(),
                         }));
@@ -344,14 +397,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         }
                     }
                     IpcMessage::ResetProfile => {
-                        let mut st = app_state.borrow_mut();
-                        let idx = st.active_profile;
-                        let name = st.profiles[idx].name.clone();
-                        let mut fresh = MouseProfile::default();
-                        fresh.name = name;
-                        st.profiles[idx] = fresh;
-                        let _ = save_state(&st);
-                        push_js(&webview, &json!({ "type": "imported_profiles", "state": &*st }));
+                        let (st_snapshot, auto_prof) = {
+                            let mut st = app_state.borrow_mut();
+                            let idx = st.active_profile;
+                            let name = st.profiles[idx].name.clone();
+                            let mut fresh = MouseProfile::default();
+                            fresh.name = name;
+                            st.profiles[idx] = fresh.clone();
+                            let _ = save_state(&st);
+                            (st.clone(), if st.auto_apply { Some(fresh) } else { None })
+                        };
+                        if let Some(p) = auto_prof {
+                            bridge.send(HidCommand::ApplyProfile(p));
+                        }
+                        push_js(&webview, &json!({ "type": "imported_profiles", "state": st_snapshot }));
                         push_js(&webview, &json!({ "type": "toast", "ok": true, "message": "Profile reset to defaults" }));
                     }
                     IpcMessage::ImportOfficialProfiles => {
@@ -359,16 +418,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         if imported.is_empty() {
                             push_js(&webview, &json!({ "type": "toast", "ok": false, "message": "No official Sentinel .psf profiles found" }));
                         } else {
-                            let mut st = app_state.borrow_mut();
-                            for (i, p) in imported.into_iter().take(5).enumerate() {
-                                if i < st.profiles.len() {
-                                    st.profiles[i] = p;
-                                } else {
-                                    st.profiles.push(p);
+                            let (st_snapshot, auto_prof) = {
+                                let mut st = app_state.borrow_mut();
+                                for (i, p) in imported.into_iter().take(5).enumerate() {
+                                    if i < st.profiles.len() {
+                                        st.profiles[i] = p;
+                                    } else {
+                                        st.profiles.push(p);
+                                    }
                                 }
+                                let _ = save_state(&st);
+                                let idx = st.active_profile;
+                                let ap = if st.auto_apply { st.profiles.get(idx).cloned() } else { None };
+                                (st.clone(), ap)
+                            };
+                            if let Some(p) = auto_prof {
+                                bridge.send(HidCommand::ApplyProfile(p));
                             }
-                            let _ = save_state(&st);
-                            push_js(&webview, &json!({ "type": "imported_profiles", "state": &*st }));
+                            push_js(&webview, &json!({ "type": "imported_profiles", "state": st_snapshot }));
                             push_js(&webview, &json!({ "type": "toast", "ok": true, "message": "Imported official Cosmic Byte Sentinel profiles" }));
                         }
                     }
@@ -382,6 +449,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         match import_state_json(&json) {
                             Ok(st) => {
                                 let want_tray = st.tray_mode;
+                                let auto_prof = if st.auto_apply {
+                                    st.profiles.get(st.active_profile).cloned()
+                                } else {
+                                    None
+                                };
                                 *app_state.borrow_mut() = st.clone();
                                 if want_tray && !tray.is_active() {
                                     let tip = format_tray_tip(&bridge.snapshot());
@@ -390,6 +462,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 } else if !want_tray && tray.is_active() {
                                     tray.stop();
                                     last_tray_tip.clear();
+                                }
+                                if let Some(p) = auto_prof {
+                                    bridge.send(HidCommand::ApplyProfile(p));
                                 }
                                 push_js(&webview, &json!({ "type": "imported_profiles", "state": st }));
                                 push_js(&webview, &json!({ "type": "toast", "ok": true, "message": "Backup imported cleanly" }));
