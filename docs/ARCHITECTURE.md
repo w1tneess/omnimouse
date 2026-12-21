@@ -7,7 +7,7 @@ Sentinel Control is a single-binary pure-Rust Windows desktop application (`wry`
 | File | Responsibility |
 | --- | --- |
 | `build.rs` | Compiles `assets/sentinel.ico` via Windows Kits `rc.exe` into the executable's PE icon resource (zero external crates). |
-| `assets/logo.svg` / `sentinel.ico` | Flagship metallic-and-emerald Sentinel honeycomb emblem and multi-resolution Windows icon (`16–256 px`). |
+| `assets/logo.svg` / `sentinel.ico` | Customized Cosmic Byte `CB` diamond emblem (obsidian-titanium & amber-gold with precision center spine) and multi-resolution Windows icon (`16–256 px`). |
 | `installer/sentinel-control.iss` | Inno Setup 6 Windows installer definition producing `SentinelControl-Setup-<ver>.exe` with custom wizard banners (`installer/assets/*.bmp`), per-user default install, Start Menu/Desktop shortcuts, and clean uninstaller. |
 | `src/main.rs` | `tao` native window (`1240×810`, min `960×640`), Windows 11 dark titlebar (`DWMWA_USE_IMMERSIVE_DARK_MODE`), embedded RGBA window icon, `wry` custom protocol asset server, JSON IPC bridge (`window.ipc.postMessage` ↔ `evaluate_script`), Save & Exit, opt-in tray/auto-switch orchestration, and 450 ms UI state push loop. |
 | `src/tray_win.rs` | Opt-in pure-Win32 `Shell_NotifyIconW` tray icon loading embedded PE icon resource ID `1`, live deduplicated battery tooltip, low-battery warning balloon, and Open / Refresh / Exit popup menu (removed cleanly when disabled or on exit). |

@@ -26,7 +26,7 @@ Transitive dependency licenses can be inspected via `cargo metadata` or `Cargo.l
 
 ## Trademarks & Non-Affiliation
 
-- **Cosmic Byte** and **Sentinel** are trademarks of their respective owners.
+- **Cosmic Byte** and **Sentinel** are trademarks of their respective owners. The app icon (`assets/logo.svg`) is a custom vector stylization inspired by the official Cosmic Byte Sentinel `CB` diamond mark for identification on the user's own hardware.
 - **PixArt** and **PMW3325** are trademarks of PixArt Imaging Inc.
 - **Windows** and **WebView2** are trademarks of Microsoft Corporation.
 - Sentinel Control is an independent community project and is **not affiliated with, endorsed by, or sponsored by** Cosmic Byte, PixArt, or the OpenMouse Project.

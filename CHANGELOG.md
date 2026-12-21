@@ -2,6 +2,11 @@
 
 All notable changes to Sentinel Control are documented in this file.
 
+## [0.5.1] - 2026-12-21
+
+### Changed
+- **Customized Cosmic Byte Sentinel Diamond Logo:** Vectorized and customized the official Cosmic Byte Sentinel Start Menu shortcut (`CB` diamond) into a sharp obsidian-titanium & luminous amber-gold emblem with a machined center precision spine (`assets/logo.svg`, `ui/logo.svg`, `logo-512.png`, `logo-256.png`, `icon-64.png`, `icon-64.rgba`, 7-size `sentinel.ico`, and amber-accented Inno Setup wizard banners).
+
 ## [0.5.0] - 2026-12-21
 
 ### Added

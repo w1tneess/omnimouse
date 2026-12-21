@@ -33,14 +33,14 @@ Sentinel Control is built to minimize attack surface and keep full control on yo
   - Button mapping refuses to remove the last remaining **Left Click** binding.
   - Imported JSON backups are validated and clamped (`parse_and_validate_state_json`) for profile count, lift-off distance (`1`/`2 mm`), even debounce (`0–30 ms`), sleep timeout (`3–10 min`), and Left Click presence.
   - Macro uploads are strictly bounded to slots `1–15`, `125` events, delays `0–4095 ms`, and safe finite-repeat mode (`1–255×`).
-- **Least-privilege installer:** The Windows installer (`SentinelControl-Setup-0.5.0.exe`) installs per-user by default without requiring administrator elevation.
+- **Least-privilege installer:** The Windows installer (`SentinelControl-Setup-0.5.1.exe`) installs per-user by default without requiring administrator elevation.
 
 ## Verifying Downloads
 
 Every release publishes `SHA256SUMS.txt` alongside `SentinelControl-Setup-<ver>.exe` and the portable `sentinel-control.exe`. Verify locally in PowerShell:
 
 ```powershell
-Get-FileHash .\SentinelControl-Setup-0.5.0.exe -Algorithm SHA256
+Get-FileHash .\SentinelControl-Setup-0.5.1.exe -Algorithm SHA256
 Get-FileHash .\sentinel-control.exe -Algorithm SHA256
 ```
 

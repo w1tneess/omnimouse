@@ -4,7 +4,7 @@
   <p><strong>Native Rust Windows control panel for Cosmic Byte Sentinel (M019 / PMW3325) and universal Windows mouse tuning.</strong></p>
 </div>
 
-Built on a **pure-Rust `wry` + `tao` desktop shell** (~2.4 MB portable `.exe` or **Windows installer `SentinelControl-Setup-0.5.0.exe`**, ~26 MB RAM, zero Node.js/npm/Electron) with a modern OpenMouse-inspired dark studio interface, self-hosted **DM Sans** typography, a flagship honeycomb-mouse emblem, a `Ctrl+K` Command Palette, an **exact studio-remastered Cosmic Byte Sentinel cutout** (`437×828`) with live synced RGB & scroll-wheel DPI overlays, and protocol cross-checks against [`@openmouse/protocol/kmart`](https://github.com/OpenMouse-Project/mouse-protocol).
+Built on a **pure-Rust `wry` + `tao` desktop shell** (~2.4 MB portable `.exe` or **Windows installer `SentinelControl-Setup-0.5.1.exe`**, ~27 MB RAM, zero Node.js/npm/Electron) with a modern OpenMouse-inspired dark studio interface, self-hosted **DM Sans** typography, a **customized Cosmic Byte CB-diamond emblem**, a `Ctrl+K` Command Palette, an **exact studio-remastered Cosmic Byte Sentinel cutout** (`437×828`) with live synced RGB & scroll-wheel DPI overlays, and protocol cross-checks against [`@openmouse/protocol/kmart`](https://github.com/OpenMouse-Project/mouse-protocol).
 
 ![Sentinel Control Overview](docs/screenshot.png)
 
@@ -12,7 +12,7 @@ Built on a **pure-Rust `wry` + `tao` desktop shell** (~2.4 MB portable `.exe` or
 
 Download either artifact from **[GitHub Releases](https://github.com/w1tneess/sentinel-control/releases/latest)** and verify its hash against `SHA256SUMS.txt`:
 
-- **Windows Installer (recommended):** `SentinelControl-Setup-0.5.0.exe` — per-user Inno Setup 6 install (no admin prompt required), Start Menu shortcut, optional Desktop shortcut, clean Add/Remove Programs uninstaller.
+- **Windows Installer (recommended):** `SentinelControl-Setup-0.5.1.exe` — per-user Inno Setup 6 install (no admin prompt required), Start Menu shortcut, optional Desktop shortcut, clean Add/Remove Programs uninstaller.
 - **Portable Executable:** `sentinel-control.exe` — zero installation, run from anywhere.
 
 See [`SECURITY.md`](SECURITY.md#smartscreen-notice) for details about unsigned open-source Windows builds.
@@ -20,7 +20,7 @@ See [`SECURITY.md`](SECURITY.md#smartscreen-notice) for details about unsigned o
 ## Highlights
 
 - **Hardware-Synced RGB & DPI Previews:** Automatically aligns active DPI stage and polling rate from live `0x20` status reads, renders all 7 `Colorful Steady` colors left-to-right matching the physical diffuser matrix, resets animation phase when lighting is applied, syncs profile/preset switches when **Auto-apply** is on, alerts if the wireless mouse is asleep during a write, and offers one-click **Match UI theme**.
-- **Bespoke Brand Logo & Native PE Icon:** Sculpted metallic-and-emerald honeycomb mouse emblem (`assets/logo.svg`, `logo-512.png`, multi-size `sentinel.ico` `16–256 px` embedded straight into `sentinel-control.exe` via `build.rs` and used by the Inno Setup installer).
+- **Customized Cosmic Byte Diamond Emblem & Native PE Icon:** Rebuilt the official Cosmic Byte Sentinel Start Menu `CB` diamond mark in crisp vectors with brushed titanium, luminous amber-gold, an obsidian squircle chassis, and a precision scroll-wheel center spine (`assets/logo.svg`, `logo-512.png`, 7-size `sentinel.ico` `16–256 px` embedded into `sentinel-control.exe` and the Inno Setup installer).
 - **Command Palette (`Ctrl+K`) & Keyboard Shortcuts:** Press `Ctrl+K` to jump to any page, switch profiles, change polling rate / LOD / LED effects, apply presets, or switch themes. Also supports `Ctrl+S` (Apply), `Ctrl+B` (collapse sidebar), `1–7` (tabs), and `Esc` (dismiss).
 - **One-Screen Quick Tune & Save & Exit:** Change DPI stages (`S1–S6`), nudge active DPI inline (`− / +`), switch polling rate (`125 / 250 / 500 / 1000 Hz`), toggle lift-off distance (`1 mm / 2 mm`), pick top LED effects, monitor live battery from the topbar pill, or click **Save & exit** (`Ctrl+Q`) to flush to onboard flash and quit with zero lingering background process.
 - **Zero-Daemon by Default, Opt-In Tray & Auto-Switch:** No mandatory accounts, telemetry, or background services. Optionally enable the pure-Win32 system tray icon (live battery `%` tooltip + low-battery warning at `≤ 20%`) and foreground `.exe` per-app profile auto-switching under **Windows & HID**.
@@ -74,7 +74,7 @@ cargo build --release --locked
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\sentinel-control.iss
 ```
 
-The standalone executable is generated at `target\release\sentinel-control.exe` (~2.4 MB) and the installer at `dist\SentinelControl-Setup-0.5.0.exe` (~3.2 MB).
+The standalone executable is generated at `target\release\sentinel-control.exe` (~2.4 MB) and the installer at `dist\SentinelControl-Setup-0.5.1.exe` (~3.2 MB).
 
 ## Safety & Local Storage
 

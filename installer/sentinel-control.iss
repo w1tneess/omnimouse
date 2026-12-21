@@ -2,7 +2,7 @@
 ; Build with: "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer\sentinel-control.iss
 
 #define MyAppName "Sentinel Control"
-#define MyAppVersion "0.5.0"
+#define MyAppVersion "0.5.1"
 #define MyAppPublisher "w1tneess"
 #define MyAppURL "https://github.com/w1tneess/sentinel-control"
 #define MyAppExeName "sentinel-control.exe"
