@@ -4,7 +4,7 @@
   <p><strong>Native Rust Windows control panel for Cosmic Byte Sentinel (M019 / PMW3325) and universal Windows mouse tuning.</strong></p>
 </div>
 
-Built on a **pure-Rust `wry` + `tao` desktop shell** (~2.0 MB single `.exe` with embedded multi-size Windows icon, ~26 MB RAM, zero Node.js/npm/Electron) with a modern OpenMouse-inspired dark studio interface, self-hosted **DM Sans** typography, a `Ctrl+K` Command Palette, the **real Cosmic Byte Sentinel product cutout** with live animated honeycomb RGB & scroll-wheel DPI overlays, and protocol cross-checks against [`@openmouse/protocol/kmart`](https://github.com/OpenMouse-Project/mouse-protocol).
+Built on a **pure-Rust `wry` + `tao` desktop shell** (~2.4 MB single `.exe` with embedded multi-size Windows icon, ~27 MB RAM, zero Node.js/npm/Electron) with a modern OpenMouse-inspired dark studio interface, self-hosted **DM Sans** typography, a `Ctrl+K` Command Palette, an **exact studio-remastered Cosmic Byte Sentinel cutout** (`437×828` matching the real honeycomb geometry) with live animated RGB & scroll-wheel DPI overlays, and protocol cross-checks against [`@openmouse/protocol/kmart`](https://github.com/OpenMouse-Project/mouse-protocol).
 
 ![Sentinel Control Overview](docs/screenshot.png)
 
@@ -12,7 +12,8 @@ Built on a **pure-Rust `wry` + `tao` desktop shell** (~2.0 MB single `.exe` with
 
 - **Bespoke Brand Logo & Native PE Icon:** Custom geometric winged-shield optical mouse emblem (`assets/logo.svg`, `logo-512.png`, multi-size `sentinel.ico` embedded straight into `sentinel-control.exe` via `build.rs`).
 - **Command Palette (`Ctrl+K`) & Keyboard Shortcuts:** Press `Ctrl+K` to jump to any page, switch profiles, change polling rate / LOD / LED effects, apply presets, or switch themes. Also supports `Ctrl+S` (Apply), `Ctrl+B` (collapse sidebar), `1–7` (tabs), and `Esc` (dismiss).
-- **One-Screen Quick Tune:** Change DPI stages (`S1–S6`), nudge active DPI inline (`− / +`), switch polling rate (`125 / 250 / 500 / 1000 Hz`), toggle lift-off distance (`1 mm / 2 mm`), pick top LED effects, and monitor live battery from the topbar pill without leaving Overview.
+- **One-Screen Quick Tune & Save & Exit:** Change DPI stages (`S1–S6`), nudge active DPI inline (`− / +`), switch polling rate (`125 / 250 / 500 / 1000 Hz`), toggle lift-off distance (`1 mm / 2 mm`), pick top LED effects, monitor live battery from the topbar pill, or click **Save & exit** (`Ctrl+Q`) to flush to onboard flash and quit with zero lingering background process.
+- **Zero-Daemon by Default, Opt-In Tray & Auto-Switch:** No mandatory accounts, telemetry, or background services. Optionally enable the pure-Win32 system tray icon (live battery `%` tooltip + low-battery warning at `≤ 20%`) and foreground `.exe` per-app profile auto-switching under **Windows & HID**.
 
 ## Features
 
@@ -27,15 +28,18 @@ Built on a **pure-Rust `wry` + `tao` desktop shell** (~2.0 MB single `.exe` with
   - All 10 hardware modes (`Colorful Streaming`, `Breathing` 1–7 colors, `Steady`, `Neon`, `Tail`, `Colorful Steady` 7 colors, `Flicker` 2 colors, `Tailing`, `Wave`, `Off`).
   - Brightness (`25% / 50% / 75% / 100%`), speed (`Slow / Medium / Fast`), streaming direction, animated lightbar preview, and battery-saving *Turn off LEDs while moving*.
 - **Performance & Power**
-  - Polling rate (`125 / 250 / 500 / 1000 Hz`), lift-off distance (`1 mm / 2 mm`), button debounce (`0–30 ms` even steps), auto-sleep timer (`3–10 min`), and wake-on-movement toggle.
+  - Polling rate (`125 / 250 / 500 / 1000 Hz`) with wireless battery-life impact hints, lift-off distance (`1 mm / 2 mm`), button debounce (`0–30 ms` even steps), auto-sleep timer (`3–10 min`), and wake-on-movement toggle.
   - Built-in **Live Polling Rate Analyzer** sparkline pad (works with any mouse).
 - **Buttons**
   - Remap all 6 programmable buttons (`Left`, `Right`, `Middle`, `Forward`, `Backward`, `DPI Loop`) with a safety guard ensuring at least one Left Click binding always remains.
   - Supports mouse actions, custom Fire Key (interval `5–255 ms`, loop `0–255`), DPI, lighting toggle, media keys, Office/Windows shortcuts, macro slots (`1–15` with repeat count), and Disabled.
 - **Macros**
-  - Up to 15 hardware macro slots with up to 125 events each (keyboard keys, modifiers, mouse clicks, press/release pairs, delays `0–4095 ms`), uploaded via chunked `0x0E` feature reports.
+  - Up to 15 hardware macro slots with up to 125 events each (keyboard keys, modifiers, mouse clicks, press/release pairs, delays `0–4095 ms`), **live keyboard/modifier recorder**, inline delay editing, event reordering (`↑ / ↓`), and safe onboard finite-repeat playback (`1–255×`), uploaded via chunked `0x0E` feature reports.
 - **Windows & HID (Universal)**
   - System-wide Windows pointer speed (`1–20`), Enhance Pointer Precision, scroll wheel lines / one-page scrolling, double-click speed with a live test pad, and primary button swap — applies to any mouse.
+  - **JSON Backup Export / Import** with validation and clamping for profiles, macros, and rules (no cloud account required).
+  - **Opt-In System Tray & Per-App Auto-Switch:** Pure-Win32 tray icon with live battery tooltip, low-battery balloon warning (`≤ 20%`, resets `≥ 30%`), and optional foreground `.exe` profile switching with fallback profile restoration.
+  - **Honest M019 Hardware Capabilities Panel:** Clearly notes which tuning knobs `M019` / `PMW3325` firmware does *not* expose (no independent X/Y DPI, angle snapping, motion sync, battery mV, separate RGB dim timeout, MagSpeed smart-shift, or unverified firmware updater).
   - 6 accent themes (`Emerald`, `Ice`, `Amber`, `Violet`, `Crimson`, `Mono`) with instant theme switching and ambient phosphor background motif.
   - Raw HID interface scanner and live 33-byte `0x0C` packet inspector (`TX` / `RX` / `ERR` hex log) with manual `Query Status (0x20)` and `Wake / Ping (0x0F)`.
 
@@ -57,7 +61,7 @@ cargo test
 cargo build --release
 ```
 
-The standalone executable is generated at `target\release\sentinel-control.exe` (~2.0 MB, with embedded multi-size Windows icon).
+The standalone executable is generated at `target\release\sentinel-control.exe` (~2.4 MB, with embedded multi-size Windows icon).
 
 ## Safety & Local Storage
 

@@ -1,4 +1,4 @@
-/* Sentinel Control v0.3.0 — Modern OpenMouse-inspired UI over native Rust Win32 HID IPC */
+/* Sentinel Control v0.4.0 — Fulfilling Edition over native Rust Win32 HID IPC */
 
 const PMW3325_LADDER = [
   200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000,2100,
@@ -129,15 +129,38 @@ function applyTheme(id) {
   renderThemeSelectors();
 }
 
-/* Real Cosmic Byte Sentinel product photo with live animated RGB & DPI wheel masks */
+const POLL_HINTS = {
+  125:  "125 Hz (8 ms) — longest wireless battery life (~4× vs 1000 Hz), ideal for desktop & office.",
+  250:  "250 Hz (4 ms) — strong battery savings (~2× vs 1000 Hz) with smooth cursor response.",
+  500:  "500 Hz (2 ms) — balanced latency and wireless runtime for everyday gaming.",
+  1000: "1000 Hz (1 ms) — lowest click/sensor latency for competitive FPS; highest battery draw.",
+};
+
+const JS_CODE_TO_HID = {
+  KeyA:0x04,KeyB:0x05,KeyC:0x06,KeyD:0x07,KeyE:0x08,KeyF:0x09,KeyG:0x0A,KeyH:0x0B,KeyI:0x0C,
+  KeyJ:0x0D,KeyK:0x0E,KeyL:0x0F,KeyM:0x10,KeyN:0x11,KeyO:0x12,KeyP:0x13,KeyQ:0x14,KeyR:0x15,
+  KeyS:0x16,KeyT:0x17,KeyU:0x18,KeyV:0x19,KeyW:0x1A,KeyX:0x1B,KeyY:0x1C,KeyZ:0x1D,
+  Digit1:0x1E,Digit2:0x1F,Digit3:0x20,Digit4:0x21,Digit5:0x22,Digit6:0x23,Digit7:0x24,
+  Digit8:0x25,Digit9:0x26,Digit0:0x27,Enter:0x28,Escape:0x29,Backspace:0x2A,Tab:0x2B,
+  Space:0x2C,F1:0x3A,F2:0x3B,F3:0x3C,F4:0x3D,F5:0x3E,F6:0x3F,F7:0x40,F8:0x41,F9:0x42,
+  F10:0x43,F11:0x44,F12:0x45,
+};
+const JS_MOD_TO_MASK = {
+  ControlLeft:0x01,ShiftLeft:0x02,AltLeft:0x04,MetaLeft:0x08,
+  ControlRight:0x10,ShiftRight:0x20,AltRight:0x40,
+};
+
+let macroRec = { active: false, lastT: 0 };
+
+/* Real Cosmic Byte Sentinel HD studio render with live animated RGB & DPI wheel masks */
 function createMouseSvg(prefix, showPins = true) {
   const pins = showPins ? `
-    <button type="button" class="sentinel-pin" data-btn="0" style="left:26%;top:17%" title="Left button">1</button>
-    <button type="button" class="sentinel-pin" data-btn="1" style="left:74%;top:17%" title="Right button">2</button>
-    <button type="button" class="sentinel-pin" data-btn="2" style="left:50%;top:7%"  title="Middle button">3</button>
-    <button type="button" class="sentinel-pin" data-btn="3" style="left:-7%;top:35%" title="Forward">4</button>
-    <button type="button" class="sentinel-pin" data-btn="4" style="left:-7%;top:51%" title="Backward">5</button>
-    <button type="button" class="sentinel-pin" data-btn="5" style="left:50%;top:36%" title="DPI loop">6</button>
+    <button type="button" class="sentinel-pin" data-btn="0" style="left:26%;top:18%" title="Left button">1</button>
+    <button type="button" class="sentinel-pin" data-btn="1" style="left:74%;top:18%" title="Right button">2</button>
+    <button type="button" class="sentinel-pin" data-btn="2" style="left:50%;top:7.5%" title="Middle button">3</button>
+    <button type="button" class="sentinel-pin" data-btn="3" style="left:-7%;top:33%" title="Forward">4</button>
+    <button type="button" class="sentinel-pin" data-btn="4" style="left:-7%;top:48%" title="Backward">5</button>
+    <button type="button" class="sentinel-pin" data-btn="5" style="left:50%;top:33.5%" title="DPI loop">6</button>
   ` : "";
   return `
   <div class="sentinel-photo-stage" data-prefix="${prefix}">
@@ -636,6 +659,8 @@ function renderPerformancePage() {
   renderSegmented("seg-polling", [[125,"125 Hz"],[250,"250 Hz"],[500,"500 Hz"],[1000,"1000 Hz"]], prof.polling_hz, (v) => {
     prof.polling_hz = v; markDirty({ type: "apply_polling", hz: v }); renderAll();
   });
+  const hint = document.getElementById("poll-battery-hint");
+  if (hint) hint.textContent = POLL_HINTS[prof.polling_hz] || "";
   renderSegmented("seg-lod", [[1,"1 mm · Low"],[2,"2 mm · High"]], prof.lift_off_mm, (v) => {
     prof.lift_off_mm = v; markDirty({ type: "apply_lod", mm: v }); renderAll();
   });
@@ -755,7 +780,7 @@ function renderMacrosPage() {
 
   upload.disabled = false;
   document.getElementById("macro-editor-title").textContent = `Slot ${m.slot} · ${m.name}`;
-  document.getElementById("macro-editor-meta").textContent = `${m.events.length} / 125 hardware events`;
+  document.getElementById("macro-editor-meta").textContent = `${m.events.length} / 125 events · onboard safe finite-repeat mode (1–255×)`;
   body.innerHTML = `
     <div class="form-row">
       <label>Macro name <input type="text" class="om-input" id="macro-name-in" value="${m.name.replace(/"/g,"&quot;")}" maxlength="24"/></label>
@@ -767,12 +792,24 @@ function renderMacrosPage() {
       <label>Delay (ms) <input type="number" class="om-input mono" id="ev-delay" min="0" max="4095" value="35"/></label>
     </div>
     <div class="btn-row wrap top-gap">
+      <button class="rec-badge ${macroRec.active ? "is-live" : ""}" id="ev-record-btn">${macroRec.active ? "■ Stop recording" : "● Record keys"}</button>
       <button class="om-btn is-sm is-primary" id="ev-add-pair">Add press + release</button>
-      <button class="om-btn is-sm" id="ev-add-down">Add down</button>
-      <button class="om-btn is-sm" id="ev-add-up">Add up</button>
+      <button class="om-btn is-sm" id="ev-add-down">Down</button>
+      <button class="om-btn is-sm" id="ev-add-up">Up</button>
+      <button class="om-btn is-sm is-ghost" id="ev-clear-all">Clear</button>
     </div>
     <div class="macro-events" id="ev-list"></div>
   `;
+
+  document.getElementById("ev-record-btn").onclick = () => {
+    macroRec.active = !macroRec.active;
+    macroRec.lastT = performance.now();
+    showToast(macroRec.active ? "Recording keys — press keys now, click Stop when done" : "Stopped macro recording", true);
+    renderMacrosPage();
+  };
+  document.getElementById("ev-clear-all").onclick = () => {
+    m.events = []; send("save_state", { state: state.app }); renderMacrosPage();
+  };
 
   const kindEl = document.getElementById("ev-kind");
   const codeEl = document.getElementById("ev-code");
@@ -811,13 +848,33 @@ function renderMacrosPage() {
   const labelFor = (ev) => {
     const src = ev.kind === "Key" ? HID_KEYS : ev.kind === "Modifier" ? MOD_CODES : MOUSE_CODES;
     const n = src.find(([c]) => c === ev.code)?.[1] || `0x${ev.code.toString(16)}`;
-    return `${n} ${ev.release ? "UP" : "DN"} · ${ev.delay_ms} ms`;
+    return `${n} ${ev.release ? "UP" : "DN"}`;
   };
   m.events.forEach((ev, idx) => {
     const row = document.createElement("div");
     row.className = "macro-ev-row mono";
-    row.innerHTML = `<span style="color:${ev.release ? "var(--warn)" : "var(--ok)"}">${String(idx+1).padStart(2,"0")}. ${labelFor(ev)}</span><button class="icon-btn" title="Remove">×</button>`;
-    row.querySelector("button").onclick = () => {
+    row.innerHTML = `
+      <span style="color:${ev.release ? "var(--warn)" : "var(--ok)"}">${String(idx+1).padStart(2,"0")}. ${labelFor(ev)}</span>
+      <div class="btn-row">
+        <input type="number" class="ev-delay-in" min="0" max="4095" value="${ev.delay_ms}" title="Delay ms"/>
+        <button class="icon-btn" data-mv="-1" title="Move up">↑</button>
+        <button class="icon-btn" data-mv="1" title="Move down">↓</button>
+        <button class="icon-btn" data-rm="1" title="Remove">×</button>
+      </div>`;
+    row.querySelector(".ev-delay-in").onchange = (e) => {
+      ev.delay_ms = Math.max(0, Math.min(4095, parseInt(e.target.value, 10) || 0));
+      send("save_state", { state: state.app });
+    };
+    row.querySelectorAll("[data-mv]").forEach((b) => {
+      b.onclick = () => {
+        const dst = idx + parseInt(b.dataset.mv, 10);
+        if (dst < 0 || dst >= m.events.length) return;
+        const [item] = m.events.splice(idx, 1);
+        m.events.splice(dst, 0, item);
+        send("save_state", { state: state.app }); renderMacrosPage();
+      };
+    });
+    row.querySelector("[data-rm]").onclick = () => {
       m.events.splice(idx, 1); send("save_state", { state: state.app }); renderMacrosPage();
     };
     evList.appendChild(row);
@@ -840,6 +897,42 @@ function renderSystemPage() {
   dbl.value = String(w.double_click_ms); setRangeFill(dbl);
   document.getElementById("win-dbl-readout").textContent = `${w.double_click_ms} ms`;
 
+  // Tray & Auto-switch controls
+  if (state.app) {
+    document.getElementById("sw-tray-mode").setAttribute("aria-checked", String(!!state.app.tray_mode));
+    document.getElementById("sw-low-batt").setAttribute("aria-checked", String(state.app.low_battery_alert !== false));
+    document.getElementById("sw-auto-switch").setAttribute("aria-checked", String(!!state.app.auto_switch_enabled));
+
+    const fb = document.getElementById("fallback-profile-select");
+    const rs = document.getElementById("rule-profile-sel");
+    const opts = state.app.profiles.map((p, i) => `<option value="${i}">${i+1}. ${p.name}</option>`).join("");
+    fb.innerHTML = opts; fb.value = String(state.app.fallback_profile || 0);
+    rs.innerHTML = opts;
+
+    const rulesEl = document.getElementById("app-rules-list");
+    const rules = state.app.app_rules || [];
+    if (!rules.length) {
+      rulesEl.innerHTML = `<div class="setting-desc">No app rules yet (e.g. add <code>cs2.exe</code> → Esports).</div>`;
+    } else {
+      rulesEl.innerHTML = "";
+      rules.forEach((r, ri) => {
+        const pn = state.app.profiles[r.profile_index]?.name || `Profile ${r.profile_index+1}`;
+        const row = document.createElement("div");
+        row.className = "hid-item";
+        row.innerHTML = `<div class="hid-item-top"><span class="mono" style="color:var(--accent)">${r.exe_name}</span><div class="btn-row"><span class="badge">${pn}</span><button class="icon-btn" title="Remove">×</button></div></div>`;
+        row.querySelector("button").onclick = () => {
+          state.app.app_rules.splice(ri, 1);
+          send("save_state", { state: state.app }); renderSystemPage();
+        };
+        rulesEl.appendChild(row);
+      });
+    }
+  }
+
+  renderSystemLive();
+}
+
+function renderSystemLive() {
   // HID list
   const hid = document.getElementById("hid-list");
   hid.innerHTML = "";
@@ -952,7 +1045,7 @@ window.__sentinelReceive = (msg) => {
     state.snap = msg.snapshot;
     if (msg.logs) state.logs = msg.logs;
     renderStatus();
-    if (state.page === "system") renderSystemPage();
+    if (state.page === "system") renderSystemLive();
   } else if (msg.type === "toast") {
     showToast(msg.message, msg.ok);
   } else if (msg.type === "live_input") {
@@ -969,6 +1062,21 @@ window.__sentinelReceive = (msg) => {
     state.app = msg.state;
     state.dirty += 1;
     renderAll();
+  } else if (msg.type === "export_json_ready") {
+    const blob = new Blob([msg.json], { type: "application/json" });
+    const a = document.createElement("a");
+    const dt = new Date().toISOString().slice(0, 10);
+    a.href = URL.createObjectURL(blob);
+    a.download = `sentinel-control-backup-${dt}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    showToast(`Exported backup (${a.download})`, true);
+  } else if (msg.type === "auto_switched") {
+    if (state.app) {
+      state.app.active_profile = msg.profile_index;
+      renderAll();
+      showToast(`Auto-switched to ${activeProfile()?.name} (${msg.exe})`, true);
+    }
   }
 };
 
@@ -1024,6 +1132,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const p = activeProfile();
     const list = [
       { label: "Apply all changes to mouse", group: "Action", run: applyAll },
+      { label: "Save to onboard memory & exit", group: "Action", run: saveAndExit },
+      { label: "Export JSON backup", group: "Backup", run: () => send("export_json") },
+      { label: "Import JSON backup", group: "Backup", run: triggerImportJson },
       { label: "Refresh mouse status (0x20)", group: "Action", run: () => send("query_status") },
       { label: "Wake / ping mouse (0x0F)", group: "Action", run: () => send("ping") },
       { label: "Rescan HID devices", group: "Action", run: () => send("rescan") },
@@ -1084,8 +1195,24 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   window.addEventListener("keydown", (e) => {
+    if (macroRec.active && !e.repeat) {
+      const m = state.app?.macros.find((x) => x.slot === state.selectedMacroSlot);
+      const isMod = JS_MOD_TO_MASK[e.code];
+      const isKey = JS_CODE_TO_HID[e.code];
+      if (m && (isMod || isKey) && m.events.length < 125) {
+        e.preventDefault();
+        const now = performance.now();
+        const delay = Math.max(0, Math.min(4095, Math.round(now - macroRec.lastT)));
+        macroRec.lastT = now;
+        m.events.push({ kind: isMod ? "Modifier" : "Key", release: false, delay_ms: delay, code: isMod || isKey });
+        send("save_state", { state: state.app });
+        renderMacrosPage();
+        return;
+      }
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmd(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); applyAll(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "q") { e.preventDefault(); saveAndExit(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") { e.preventDefault(); document.getElementById("shell").classList.toggle("is-collapsed"); return; }
     if (e.key === "Escape" && !cmdBackdrop.classList.contains("hidden")) { closeCmd(); return; }
     const tag = (e.target.tagName || "").toLowerCase();
@@ -1093,6 +1220,21 @@ document.addEventListener("DOMContentLoaded", () => {
       const pages = ["overview","dpi","lighting","performance","buttons","macros","system"];
       const num = parseInt(e.key, 10);
       if (num >= 1 && num <= 7) setPage(pages[num - 1]);
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (!macroRec.active) return;
+    const m = state.app?.macros.find((x) => x.slot === state.selectedMacroSlot);
+    const isMod = JS_MOD_TO_MASK[e.code];
+    const isKey = JS_CODE_TO_HID[e.code];
+    if (m && (isMod || isKey) && m.events.length < 125) {
+      e.preventDefault();
+      const now = performance.now();
+      const delay = Math.max(0, Math.min(4095, Math.round(now - macroRec.lastT)));
+      macroRec.lastT = now;
+      m.events.push({ kind: isMod ? "Modifier" : "Key", release: true, delay_ms: delay, code: isMod || isKey });
+      send("save_state", { state: state.app });
+      renderMacrosPage();
     }
   });
 
@@ -1112,8 +1254,55 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAll();
   };
   const applyAll = () => { send("apply_profile", { profile: activeProfile() }); state.dirty = 0; state.lastSavedSnapshot = JSON.stringify(state.app); updatePendingBar(); };
+  const saveAndExit = () => { send("save_and_exit", { profile: activeProfile() }); };
   document.getElementById("btn-apply-all").onclick = applyAll;
+  document.getElementById("btn-save-exit").onclick = saveAndExit;
   document.getElementById("btn-pending-apply").onclick = applyAll;
+
+  // JSON Export / Import
+  const triggerImportJson = () => document.getElementById("json-file-input").click();
+  document.getElementById("btn-export-json").onclick = () => send("export_json");
+  document.getElementById("btn-import-json").onclick = triggerImportJson;
+  document.getElementById("btn-sys-export-json").onclick = () => send("export_json");
+  document.getElementById("btn-sys-import-json").onclick = triggerImportJson;
+  document.getElementById("json-file-input").onchange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    send("import_json", { json: text });
+    e.target.value = "";
+  };
+
+  // Tray & Auto-switch handlers
+  document.getElementById("sw-tray-mode").onclick = () => {
+    state.app.tray_mode = !state.app.tray_mode;
+    send("save_state", { state: state.app }); renderSystemPage();
+    showToast(state.app.tray_mode ? "Tray mode enabled — closing hides to system tray" : "Tray mode disabled — zero-daemon on close", true);
+  };
+  document.getElementById("sw-low-batt").onclick = () => {
+    state.app.low_battery_alert = state.app.low_battery_alert === false ? true : false;
+    send("save_state", { state: state.app }); renderSystemPage();
+  };
+  document.getElementById("sw-auto-switch").onclick = () => {
+    state.app.auto_switch_enabled = !state.app.auto_switch_enabled;
+    send("save_state", { state: state.app }); renderSystemPage();
+    showToast(state.app.auto_switch_enabled ? "Per-app auto-switch enabled" : "Per-app auto-switch disabled", true);
+  };
+  document.getElementById("fallback-profile-select").onchange = (e) => {
+    state.app.fallback_profile = parseInt(e.target.value, 10);
+    send("save_state", { state: state.app });
+  };
+  document.getElementById("btn-add-rule").onclick = () => {
+    const exe = document.getElementById("rule-exe-in").value.trim().toLowerCase();
+    const idx = parseInt(document.getElementById("rule-profile-sel").value, 10);
+    if (!exe) { showToast("Enter an executable name like cs2.exe", false); return; }
+    if (!state.app.app_rules) state.app.app_rules = [];
+    state.app.app_rules = state.app.app_rules.filter((r) => r.exe_name.toLowerCase() !== exe);
+    state.app.app_rules.push({ exe_name: exe, profile_index: idx });
+    document.getElementById("rule-exe-in").value = "";
+    send("save_state", { state: state.app }); renderSystemPage();
+    showToast(`Added rule: ${exe} → ${state.app.profiles[idx]?.name}`, true);
+  };
   document.getElementById("btn-pending-discard").onclick = () => {
     if (state.lastSavedSnapshot) state.app = JSON.parse(state.lastSavedSnapshot);
     state.dirty = 0; renderAll();

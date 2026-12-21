@@ -1,6 +1,6 @@
 [package]
 name = "sentinel-control"
-version = "0.3.1"
+version = "0.4.0"
 edition = "2021"
 description = "Native Rust Windows control panel for Cosmic Byte Sentinel (M019 / PMW3325) and universal Windows mouse tuning"
 license = "AGPL-3.0-or-later"
@@ -19,9 +19,13 @@ windows-sys = { version = "0.59", features = [
     "Win32_Devices_HumanInterfaceDevice",
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
     "Win32_Storage_FileSystem",
     "Win32_System_IO",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
     "Win32_Security",
+    "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
     "Win32_UI_Input_KeyboardAndMouse",
 ] }

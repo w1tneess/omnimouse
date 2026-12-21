@@ -2,6 +2,24 @@
 
 All notable changes to Sentinel Control are documented in this file.
 
+## [0.4.0] - 2026-12-21
+
+### Added
+- **Save to onboard memory & exit (`Ctrl+Q`):** Dedicated **Save & exit** button in the topbar and Command Palette flushes the active profile to the mouse's onboard memory and terminates cleanly with zero lingering background process.
+- **JSON Backup Export / Import:** Local-only profile, macro, and rule backup export and validated/clamped import (`parse_and_validate_state_json`), with unit test coverage.
+- **Live Macro Recorder & Timeline Editor:** Real-time `keydown` / `keyup` capture for keys and modifiers, inline per-event delay editing (`0–4095 ms`), event reordering (`↑ / ↓`), `Clear` action, and explicit safe finite-repeat (`1–255×`) guidance.
+- **Opt-In Pure-Win32 System Tray (`src/tray_win.rs`):** Off by default to preserve zero-daemon behavior. When enabled, displays the embedded PE icon with a live battery `%` tooltip, optional low-battery warning balloon (`≤ 20%`, resets `≥ 30%` or charging), and Open / Refresh / Exit menu.
+- **Opt-In Per-App Profile Auto-Switching:** Watches foreground `.exe` every 2 s via pure Win32 (`GetForegroundWindow` + `QueryFullProcessImageNameW`), applies matching user rules, and restores the chosen fallback profile when leaving matched apps (ignores `sentinel-control.exe`).
+- **Polling-Rate Battery Impact Hints & Hardware Capabilities Panel:** Clear runtime tradeoff notes under the polling selector (`125–1000 Hz`) and an honest `M019` / `PMW3325` capabilities card listing unsupported firmware features instead of faking controls.
+
+### Changed
+- **Exact HD Studio-Remastered Sentinel Cutout (`437×828`):** Replaced the previous cutout with a sharp, 1:1 faithful studio remaster of the official Cosmic Byte Sentinel RGB Wireless product photo — matching every elongated vertical honeycomb cutout, front V-notch, slim DPI button, and full lower-palm diffuser matrix — with smoked-diffuser Off rendering and live 60fps mask-composited RGB + DPI wheel lighting (`386 KiB` embedded total; standalone `.exe` `2.38 MB`, `~26.7 MB` RAM).
+- **Recalibrated Button Pins (`1–6`):** Adjusted pins `1`, `2`, `4`, `5`, and `6` to align dead-center with the exact `437×828` physical button geometry.
+
+### Fixed
+- Split `renderSystemLive()` from `renderSystemPage()` in `ui/app.js` so the 450 ms background snapshot tick only refreshes the HID list and packet log without interrupting rule input or select dropdown focus.
+- Cached the system tray tooltip string in `src/main.rs` so `Shell_NotifyIconW(NIM_MODIFY)` only runs when status text changes.
+
 ## [0.3.1] - 2026-12-21
 
 ### Changed

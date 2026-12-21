@@ -134,13 +134,44 @@ impl MouseProfile {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppRule {
+    pub exe_name: String,
+    pub profile_index: usize,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppState {
     pub active_profile: usize,
     pub profiles: Vec<MouseProfile>,
     pub macros: Vec<MacroDef>,
+    #[serde(default)]
     pub auto_apply: bool,
+    #[serde(default = "default_accent")]
     pub accent: AccentTheme,
+    /// Opt-in system tray mode (default false = zero-daemon on close).
+    #[serde(default)]
+    pub tray_mode: bool,
+    /// Opt-in low-battery toast notification (only active when tray mode is on).
+    #[serde(default = "default_true")]
+    pub low_battery_alert: bool,
+    /// Opt-in foreground .exe profile auto-switcher.
+    #[serde(default)]
+    pub auto_switch_enabled: bool,
+    /// Default fallback profile index when no app rule matches.
+    #[serde(default)]
+    pub fallback_profile: usize,
+    /// Foreground app → profile mapping rules.
+    #[serde(default)]
+    pub app_rules: Vec<AppRule>,
+}
+
+fn default_accent() -> AccentTheme {
+    AccentTheme::PhosphorGreen
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Default for AppState {
@@ -162,6 +193,11 @@ impl Default for AppState {
             macros: Vec::new(),
             auto_apply: false,
             accent: AccentTheme::PhosphorGreen,
+            tray_mode: false,
+            low_battery_alert: true,
+            auto_switch_enabled: false,
+            fallback_profile: 0,
+            app_rules: Vec::new(),
         }
     }
 }
@@ -214,6 +250,39 @@ pub fn save_state(st: &AppState) -> Result<(), String> {
     let json = serde_json::to_string_pretty(st)
         .map_err(|e| format!("Serialize error: {e}"))?;
     std::fs::write(&path, json).map_err(|e| format!("Write error: {e}"))
+}
+
+pub fn export_state_json(st: &AppState) -> Result<String, String> {
+    serde_json::to_string_pretty(st).map_err(|e| format!("Export failed: {e}"))
+}
+
+pub fn parse_and_validate_state_json(raw: &str) -> Result<AppState, String> {
+    let mut st: AppState = serde_json::from_str(raw)
+        .map_err(|e| format!("Invalid backup JSON: {e}"))?;
+    if st.profiles.is_empty() {
+        return Err("Backup contains no profiles".into());
+    }
+    if st.profiles.len() > 10 {
+        st.profiles.truncate(10);
+    }
+    st.active_profile = st.active_profile.min(st.profiles.len() - 1);
+    st.fallback_profile = st.fallback_profile.min(st.profiles.len() - 1);
+    for p in &mut st.profiles {
+        p.lift_off_mm = if p.lift_off_mm == 1 { 1 } else { 2 };
+        let c = p.debounce_ms.min(30);
+        p.debounce_ms = c - (c % 2);
+        p.sleep_minutes = p.sleep_minutes.clamp(3, 10);
+        if !p.buttons.iter().any(|b| b.is_left_click()) {
+            p.buttons[0] = ButtonBinding::new("Mouse", "Left Click", [0x10, 0x01, 0x00]);
+        }
+    }
+    Ok(st)
+}
+
+pub fn import_state_json(raw: &str) -> Result<AppState, String> {
+    let st = parse_and_validate_state_json(raw)?;
+    save_state(&st)?;
+    Ok(st)
 }
 
 fn read_text_auto(path: &Path) -> Result<String, String> {
@@ -451,3 +520,29 @@ pub fn import_all_official_profiles() -> Vec<MouseProfile> {
 
 #[allow(dead_code)]
 fn _unused_dpi_stage(_s: DpiStage) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_backup_roundtrip_and_clamping() {
+        let mut st = AppState::default();
+        st.active_profile = 99;
+        st.fallback_profile = 99;
+        st.profiles[0].lift_off_mm = 7;
+        st.profiles[0].debounce_ms = 13;
+        st.profiles[0].sleep_minutes = 99;
+        st.profiles[0].buttons[0] = ButtonBinding::new("Mouse", "Right Click", [0x10, 0x02, 0x00]);
+        let json = export_state_json(&st).expect("export");
+        let parsed = parse_and_validate_state_json(&json).expect("validate");
+        assert!(parsed.active_profile < parsed.profiles.len());
+        assert!(parsed.fallback_profile < parsed.profiles.len());
+        assert_eq!(parsed.profiles[0].lift_off_mm, 2);
+        assert_eq!(parsed.profiles[0].debounce_ms, 12);
+        assert_eq!(parsed.profiles[0].sleep_minutes, 10);
+        assert!(parsed.profiles[0].buttons.iter().any(|b| b.is_left_click()));
+        assert!(!parsed.tray_mode);
+        assert!(!parsed.auto_switch_enabled);
+    }
+}

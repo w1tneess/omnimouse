@@ -110,6 +110,7 @@ pub enum HidCommand {
     QueryStatus,
     Ping,
     ApplyProfile(MouseProfile),
+    ApplyAndExit(MouseProfile),
     ApplyDpi(MouseProfile),
     ApplyLighting(MouseProfile),
     ApplyPolling(u16),
@@ -126,6 +127,7 @@ pub enum HidCommand {
 pub enum HidEvent {
     Toast { ok: bool, message: String },
     LiveInput(InputEvent),
+    ReadyToExit { ok: bool, message: String },
 }
 
 pub struct HidBridge {
@@ -781,128 +783,24 @@ fn worker_loop(
                     }
                 }
                 HidCommand::ApplyProfile(p) => {
-                    if let Some(h) = handle.as_ref() {
-                        let mut res: Result<(), String> = Ok(());
-                        res = res.and_then(|_| {
-                            send_cmd_write(
-                                h,
-                                &mut seq,
-                                cmd::DPI_STAGES,
-                                0x01,
-                                &build_dpi_stages_data(&p.dpi),
-                                "Write DPI Stages (0x05)",
-                                &logs,
-                            )
-                        });
-                        res = res.and_then(|_| {
-                            send_cmd_write(
-                                h,
-                                &mut seq,
-                                cmd::DPI_COLORS,
-                                0x01,
-                                &build_dpi_colors_data(&p.dpi),
-                                "Write DPI Colors (0x06)",
-                                &logs,
-                            )
-                        });
-                        res = res.and_then(|_| {
-                            send_cmd_write(
-                                h,
-                                &mut seq,
-                                cmd::POLLING_RATE,
-                                0x01,
-                                &build_polling_data(p.polling_hz),
-                                &format!("Write Polling Rate {} Hz (0x07)", p.polling_hz),
-                                &logs,
-                            )
-                        });
-                        res = res.and_then(|_| {
-                            send_cmd_write(
-                                h,
-                                &mut seq,
-                                cmd::LIFT_OFF,
-                                0x01,
-                                &build_lift_off_data(p.lift_off_mm),
-                                &format!("Write LOD {} mm (0x09)", p.lift_off_mm),
-                                &logs,
-                            )
-                        });
-                        res = res.and_then(|_| {
-                            send_cmd_write(
-                                h,
-                                &mut seq,
-                                cmd::DEBOUNCE,
-                                0x01,
-                                &build_debounce_data(p.debounce_ms),
-                                &format!("Write Debounce {} ms (0x0A)", p.debounce_ms),
-                                &logs,
-                            )
-                        });
-                        res = res.and_then(|_| {
-                            send_cmd_write(
-                                h,
-                                &mut seq,
-                                cmd::LIGHTING,
-                                0x01,
-                                &build_lighting_data(&p.lighting),
-                                &format!("Write Lighting {} (0x08)", p.lighting.mode.label()),
-                                &logs,
-                            )
-                        });
-                        res = res.and_then(|_| {
-                            send_cmd_write(
-                                h,
-                                &mut seq,
-                                cmd::POWER,
-                                0x01,
-                                &build_power_data(p.sleep_minutes, p.lights_off_on_move),
-                                &format!("Write Power {}m (0x0B)", p.sleep_minutes),
-                                &logs,
-                            )
-                        });
-                        res = res.and_then(|_| {
-                            send_cmd_write(
-                                h,
-                                &mut seq,
-                                cmd::MOTION_WAKEUP,
-                                0x01,
-                                &build_motion_wake_data(p.motion_wakeup),
-                                "Write Motion Wake (0x0C)",
-                                &logs,
-                            )
-                        });
-                        for (idx, btn) in p.buttons.iter().enumerate() {
-                            res = res.and_then(|_| {
-                                send_cmd_write(
-                                    h,
-                                    &mut seq,
-                                    cmd::BUTTON,
-                                    0x01,
-                                    &build_button_data(idx as u8, btn.code),
-                                    &format!("Write Button {} → {} (0x04)", idx, btn.label),
-                                    &logs,
-                                )
-                            });
-                        }
-                        if let Ok(st) = query_status_once(h, &mut seq, &logs, false) {
-                            if let Ok(mut s) = snap.lock() {
-                                s.status = Some(st);
-                                s.last_updated = Some(Instant::now());
-                            }
-                        }
-                        let _ = evt_tx.send(match res {
-                            Ok(()) => HidEvent::Toast {
-                                ok: true,
-                                message: format!("Applied profile \"{}\" to Cosmic Byte Sentinel", p.name),
-                            },
-                            Err(e) => HidEvent::Toast { ok: false, message: e },
-                        });
-                    } else {
-                        let _ = evt_tx.send(HidEvent::Toast {
-                            ok: false,
-                            message: "Mouse not connected — saved locally only".into(),
-                        });
-                    }
+                    let res = apply_full_profile(handle.as_ref(), &mut seq, &p, &logs, &snap);
+                    let _ = evt_tx.send(match res {
+                        Ok(()) => HidEvent::Toast {
+                            ok: true,
+                            message: format!("Applied profile \"{}\" to Cosmic Byte Sentinel", p.name),
+                        },
+                        Err(e) => HidEvent::Toast { ok: false, message: e },
+                    });
+                }
+                HidCommand::ApplyAndExit(p) => {
+                    let res = apply_full_profile(handle.as_ref(), &mut seq, &p, &logs, &snap);
+                    let _ = evt_tx.send(match res {
+                        Ok(()) => HidEvent::ReadyToExit {
+                            ok: true,
+                            message: format!("Saved \"{}\" to onboard memory", p.name),
+                        },
+                        Err(e) => HidEvent::ReadyToExit { ok: false, message: e },
+                    });
                 }
                 HidCommand::ApplyDpi(p) => {
                     if let Some(h) = handle.as_ref() {
@@ -1053,5 +951,145 @@ fn worker_loop(
             }
             last_poll = Instant::now();
         }
+    }
+}
+
+fn apply_full_profile(
+    handle: Option<&DeviceHandle>,
+    seq: &mut u8,
+    p: &MouseProfile,
+    logs: &Arc<Mutex<Vec<PacketLogEntry>>>,
+    snap: &Arc<Mutex<DeviceSnapshot>>,
+) -> Result<(), String> {
+    let Some(h) = handle else {
+        return Err("Mouse not connected — saved locally only".into());
+    };
+    send_cmd_write(
+        h,
+        seq,
+        cmd::DPI_STAGES,
+        0x01,
+        &build_dpi_stages_data(&p.dpi),
+        "Write DPI Stages (0x05)",
+        logs,
+    )?;
+    send_cmd_write(
+        h,
+        seq,
+        cmd::DPI_COLORS,
+        0x01,
+        &build_dpi_colors_data(&p.dpi),
+        "Write DPI Colors (0x06)",
+        logs,
+    )?;
+    send_cmd_write(
+        h,
+        seq,
+        cmd::POLLING_RATE,
+        0x01,
+        &build_polling_data(p.polling_hz),
+        &format!("Write Polling Rate {} Hz (0x07)", p.polling_hz),
+        logs,
+    )?;
+    send_cmd_write(
+        h,
+        seq,
+        cmd::LIFT_OFF,
+        0x01,
+        &build_lift_off_data(p.lift_off_mm),
+        &format!("Write LOD {} mm (0x09)", p.lift_off_mm),
+        logs,
+    )?;
+    send_cmd_write(
+        h,
+        seq,
+        cmd::DEBOUNCE,
+        0x01,
+        &build_debounce_data(p.debounce_ms),
+        &format!("Write Debounce {} ms (0x0A)", p.debounce_ms),
+        logs,
+    )?;
+    send_cmd_write(
+        h,
+        seq,
+        cmd::LIGHTING,
+        0x01,
+        &build_lighting_data(&p.lighting),
+        &format!("Write Lighting {} (0x08)", p.lighting.mode.label()),
+        logs,
+    )?;
+    send_cmd_write(
+        h,
+        seq,
+        cmd::POWER,
+        0x01,
+        &build_power_data(p.sleep_minutes, p.lights_off_on_move),
+        &format!("Write Power {}m (0x0B)", p.sleep_minutes),
+        logs,
+    )?;
+    send_cmd_write(
+        h,
+        seq,
+        cmd::MOTION_WAKEUP,
+        0x01,
+        &build_motion_wake_data(p.motion_wakeup),
+        "Write Motion Wake (0x0C)",
+        logs,
+    )?;
+    for (idx, btn) in p.buttons.iter().enumerate() {
+        send_cmd_write(
+            h,
+            seq,
+            cmd::BUTTON,
+            0x01,
+            &build_button_data(idx as u8, btn.code),
+            &format!("Write Button {} → {} (0x04)", idx, btn.label),
+            logs,
+        )?;
+    }
+    if let Ok(st) = query_status_once(h, seq, logs, false) {
+        if let Ok(mut s) = snap.lock() {
+            s.status = Some(st);
+            s.last_updated = Some(Instant::now());
+        }
+    }
+    Ok(())
+}
+
+/// Returns the lowercase executable filename (e.g. `cs2.exe`) of the active foreground window.
+pub fn active_foreground_exe() -> Option<String> {
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowThreadProcessId,
+    };
+
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_null() {
+            return None;
+        }
+        let mut pid: u32 = 0;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        if pid == 0 {
+            return None;
+        }
+        let proc_h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if proc_h.is_null() {
+            return None;
+        }
+        let mut buf = [0u16; 512];
+        let mut size = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(proc_h, 0, buf.as_mut_ptr(), &mut size);
+        CloseHandle(proc_h);
+        if ok == 0 || size == 0 {
+            return None;
+        }
+        let full = String::from_utf16_lossy(&buf[..size as usize]);
+        std::path::Path::new(&full)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .map(|s| s.to_ascii_lowercase())
     }
 }

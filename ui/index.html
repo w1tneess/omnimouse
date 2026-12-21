@@ -18,7 +18,7 @@
         </div>
         <div class="brand-text">
           <span class="brand-title">Sentinel Control</span>
-          <span class="brand-sub">v0.3.1 · M019</span>
+          <span class="brand-sub">v0.4.0 · M019</span>
         </div>
         <button class="icon-btn sidebar-toggle" id="sidebar-toggle" title="Collapse sidebar (Ctrl+B)" aria-label="Collapse sidebar">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -120,6 +120,9 @@
           <button class="om-btn is-primary" id="btn-apply-all" title="Apply profile to mouse (Ctrl+S)">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             <span id="btn-apply-label">Apply</span>
+          </button>
+          <button class="om-btn is-sm is-ghost" id="btn-save-exit" title="Write profile to onboard flash & exit (Ctrl+Q)">
+            Save &amp; exit
           </button>
         </div>
       </header>
@@ -263,8 +266,10 @@
                 <div class="btn-row wrap" id="profile-actions">
                   <input type="text" class="om-input" id="profile-rename-input" placeholder="Profile name" maxlength="24" />
                   <button class="om-btn is-sm" id="btn-rename-profile">Rename</button>
-                  <button class="om-btn is-sm" id="btn-import-psf">Import Sentinel .psf</button>
-                  <button class="om-btn is-sm is-ghost" id="btn-reset-profile">Reset defaults</button>
+                  <button class="om-btn is-sm" id="btn-import-psf">Import .psf</button>
+                  <button class="om-btn is-sm" id="btn-export-json">Export JSON</button>
+                  <button class="om-btn is-sm" id="btn-import-json">Import JSON</button>
+                  <button class="om-btn is-sm is-ghost" id="btn-reset-profile">Reset</button>
                 </div>
               </div>
             </div>
@@ -375,9 +380,10 @@
               <div class="setting-row is-stack">
                 <div class="setting-meta">
                   <span class="setting-title">Polling rate</span>
-                  <span class="setting-desc">USB report interval (command 0x07)</span>
+                  <span class="setting-desc">USB report interval (command 0x07) · wireless battery impact shown below</span>
                 </div>
                 <div class="segmented is-wide" id="seg-polling"></div>
+                <div class="poll-battery-hint" id="poll-battery-hint"></div>
               </div>
 
               <div class="setting-row is-stack">
@@ -605,6 +611,79 @@
               <div class="panel">
                 <div class="panel-head">
                   <div>
+                    <h2>Tray &amp; background behavior</h2>
+                    <p>Zero-daemon by default — close the window and nothing stays running</p>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <span class="setting-title">Minimize to system tray</span>
+                    <span class="setting-desc">Opt-in tray icon showing live battery % tooltip</span>
+                  </div>
+                  <button type="button" class="switch" id="sw-tray-mode" role="switch" aria-checked="false"></button>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <span class="setting-title">Low-battery alert (≤ 20%)</span>
+                    <span class="setting-desc">Windows notification when tray mode is active</span>
+                  </div>
+                  <button type="button" class="switch" id="sw-low-batt" role="switch" aria-checked="true"></button>
+                </div>
+                <div class="divider"></div>
+                <div class="btn-row wrap">
+                  <button class="om-btn is-sm" id="btn-sys-export-json">Export JSON backup</button>
+                  <button class="om-btn is-sm" id="btn-sys-import-json">Import JSON backup</button>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2>Per-app profile auto-switching</h2>
+                    <p>Opt-in foreground .exe watcher (runs only while app or tray is open)</p>
+                  </div>
+                  <button type="button" class="switch" id="sw-auto-switch" role="switch" aria-checked="false"></button>
+                </div>
+                <div class="form-row">
+                  <label>Default fallback profile
+                    <select class="om-select" id="fallback-profile-select"></select>
+                  </label>
+                </div>
+                <div class="form-row top-gap">
+                  <label>Executable name <input type="text" class="om-input mono" id="rule-exe-in" placeholder="e.g. cs2.exe" /></label>
+                  <label>Profile
+                    <select class="om-select" id="rule-profile-sel"></select>
+                  </label>
+                  <button class="om-btn is-sm" id="btn-add-rule" style="align-self:flex-end;height:32px">Add rule</button>
+                </div>
+                <div class="hid-list top-gap" id="app-rules-list"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2>Hardware capabilities · M019</h2>
+                    <p>Real firmware controls exposed by Cosmic Byte Sentinel</p>
+                  </div>
+                </div>
+                <div class="cap-grid">
+                  <span class="badge is-ok">✓ 6 DPI stages (200–10k)</span>
+                  <span class="badge is-ok">✓ 125–1000 Hz polling</span>
+                  <span class="badge is-ok">✓ 1 / 2 mm LOD</span>
+                  <span class="badge is-ok">✓ 0–30 ms debounce</span>
+                  <span class="badge is-ok">✓ 10 RGB modes</span>
+                  <span class="badge is-ok">✓ 15 onboard macros</span>
+                  <span class="badge is-ok">✓ Battery % (0–100)</span>
+                  <span class="badge">– No X/Y DPI opcode</span>
+                  <span class="badge">– No Angle Snap / Motion Sync</span>
+                  <span class="badge">– No battery voltage (mV)</span>
+                  <span class="badge">– No verified FW updater</span>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
                     <h2>Appearance</h2>
                     <p>Choose an accent theme for Sentinel Control</p>
                   </div>
@@ -671,6 +750,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Hidden JSON backup file input -->
+  <input type="file" id="json-file-input" accept=".json,application/json" class="hidden" />
 
   <!-- Toast stack -->
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
