@@ -1065,7 +1065,7 @@ function setPage(page) {
   state.page = page;
   document.querySelectorAll(".nav-item").forEach((n) => n.classList.toggle("is-active", n.dataset.page === page));
   document.querySelectorAll(".page").forEach((p) => p.classList.toggle("is-active", p.dataset.page === page));
-  const titles = { overview:"Overview", dpi:"DPI stages", lighting:"LED lighting", performance:"Performance", buttons:"Buttons", macros:"Macros", system:"Windows & HID" };
+  const titles = { universal:"Device studio", overview:"Overview", dpi:"DPI stages", lighting:"LED lighting", performance:"Performance", buttons:"Buttons", macros:"Macros", system:"Windows & HID" };
   document.getElementById("crumb-page").textContent = titles[page] || page;
   if (page === "performance") requestAnimationFrame(drawPollingCanvas);
 }

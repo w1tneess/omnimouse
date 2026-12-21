@@ -1,12 +1,12 @@
 [package]
-name = "sentinel-control"
-version = "0.5.1"
+name = "omnimouse"
+version = "1.0.0"
 edition = "2021"
-description = "Native Rust Windows control panel for Cosmic Byte Sentinel (M019 / PMW3325) and universal Windows mouse tuning"
+description = "Universal native Rust Windows mouse control studio — 65+ brands via OpenMouse + verified Cosmic Byte Sentinel (M019)"
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/w1tneess/sentinel-control"
+repository = "https://github.com/w1tneess/omnimouse"
 readme = "README.md"
-keywords = ["mouse", "hid", "windows", "cosmic-byte", "openmouse"]
+keywords = ["mouse", "hid", "windows", "openmouse", "gaming"]
 categories = ["hardware-support", "gui"]
 
 [dependencies]

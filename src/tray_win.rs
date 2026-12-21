@@ -84,7 +84,7 @@ impl TrayHandle {
             .name("sentinel-tray".into())
             .spawn(move || unsafe {
                 let hinst = GetModuleHandleW(std::ptr::null());
-                let class_name = wide("SentinelControlTrayWnd");
+                let class_name = wide("OmniMouseTrayWnd");
                 let wc = WNDCLASSW {
                     style: 0,
                     lpfnWndProc: Some(tray_wndproc),
@@ -128,7 +128,7 @@ impl TrayHandle {
                 // Load embedded PE icon resource ID 1 (from build.rs)
                 nid.hIcon = LoadIconW(hinst, 1usize as *const u16);
                 if let Ok(t) = GLOBAL_TIP.lock() {
-                    fill_fixed(&mut nid.szTip, t.as_deref().unwrap_or("Sentinel Control"));
+                    fill_fixed(&mut nid.szTip, t.as_deref().unwrap_or("OmniMouse"));
                 }
                 Shell_NotifyIconW(NIM_ADD, &nid);
 
@@ -221,7 +221,7 @@ unsafe extern "system" fn tray_wndproc(
                 }
             } else if ev == WM_RBUTTONUP {
                 let menu = CreatePopupMenu();
-                let open_lbl = wide("Open Sentinel Control");
+                let open_lbl = wide("Open OmniMouse");
                 let ref_lbl = wide("Refresh status");
                 let exit_lbl = wide("Exit completely");
                 AppendMenuW(menu, MF_STRING, MENU_OPEN, open_lbl.as_ptr());
@@ -263,7 +263,7 @@ unsafe extern "system" fn tray_wndproc(
             nid.uID = 1;
             nid.uFlags = NIF_TIP;
             if let Ok(g) = GLOBAL_TIP.lock() {
-                fill_fixed(&mut nid.szTip, g.as_deref().unwrap_or("Sentinel Control"));
+                fill_fixed(&mut nid.szTip, g.as_deref().unwrap_or("OmniMouse"));
             }
             Shell_NotifyIconW(NIM_MODIFY, &nid);
             0

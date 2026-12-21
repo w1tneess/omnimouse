@@ -1274,6 +1274,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnimouse"
+version = "1.0.0"
+dependencies = [
+ "http",
+ "serde",
+ "serde_json",
+ "tao",
+ "windows-sys 0.59.0",
+ "wry",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1714,18 +1726,6 @@ name = "semver"
 version = "1.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
-
-[[package]]
-name = "sentinel-control"
-version = "0.5.1"
-dependencies = [
- "http",
- "serde",
- "serde_json",
- "tao",
- "windows-sys 0.59.0",
- "wry",
-]
 
 [[package]]
 name = "serde"

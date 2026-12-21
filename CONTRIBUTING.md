@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping improve **Sentinel Control**.
+Thank you for helping improve **OmniMouse**.
 
 ## Development Setup
 
@@ -15,8 +15,11 @@ Thank you for helping improve **Sentinel Control**.
 # Run unit tests (protocol layouts, status decode, DPI ladder, JSON validation)
 cargo test --locked
 
-# Build standalone optimized executable
+# Build standalone optimized executable (target\release\omnimouse.exe)
 cargo build --release --locked
+
+# Optional: rebuild embedded @openmouse/protocol bundle
+node scripts\bundle-openmouse-protocol.mjs <path-to-OpenMouse-mouse-protocol>
 
 # Build Windows installer (requires Inno Setup 6)
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\sentinel-control.iss

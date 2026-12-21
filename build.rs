@@ -1,17 +1,17 @@
-// Embeds assets/sentinel.ico as the Windows PE application icon resource (zero external crates).
+// Embeds assets/omnimouse.ico as the Windows PE application icon resource (zero external crates).
 use std::env;
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
 fn main() {
-    println!("cargo:rerun-if-changed=assets/sentinel.ico");
+    println!("cargo:rerun-if-changed=assets/omnimouse.ico");
     if env::var("CARGO_CFG_TARGET_OS").unwrap_or_default() != "windows" {
         return;
     }
 
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-    let ico = manifest_dir.join("assets").join("sentinel.ico");
+    let ico = manifest_dir.join("assets").join("omnimouse.ico");
     if !ico.exists() {
         return;
     }

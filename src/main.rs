@@ -1,12 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![allow(dead_code)]
 
+mod hid_generic;
 mod hid_win;
 mod profile;
 mod protocol;
 mod tray_win;
 mod win_mouse;
 
+use hid_generic::{enumerate_all_hid, GenericHidManager};
 use hid_win::{active_foreground_exe, HidBridge, HidCommand, HidEvent};
 use profile::{
     export_state_json, import_all_official_profiles, import_state_json, load_state, save_state,
@@ -18,6 +20,7 @@ use serde_json::json;
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 use tao::dpi::LogicalSize;
@@ -34,6 +37,9 @@ use wry::WebViewBuilder;
 static UI_HTML: &str = include_str!("../ui/index.html");
 static UI_CSS: &str = include_str!("../ui/styles.css");
 static UI_JS: &str = include_str!("../ui/app.js");
+static UI_WEBHID_BRIDGE: &str = include_str!("../ui/webhid-bridge.js");
+static UI_UNIVERSAL_JS: &str = include_str!("../ui/universal.js");
+static UI_OM_PROTOCOL: &[u8] = include_bytes!("../ui/protocol/om-protocol.js");
 static UI_FONT_DM_SANS: &[u8] = include_bytes!("../ui/fonts/DMSans-Variable.ttf");
 static UI_LOGO_SVG: &[u8] = include_bytes!("../ui/logo.svg");
 static UI_MOUSE_BASE: &[u8] = include_bytes!("../ui/mouse/sentinel-base.png");
@@ -44,12 +50,23 @@ static APP_ICON_RGBA: &[u8] = include_bytes!("../assets/icon-64.rgba");
 enum UserEvent {
     Ipc(String),
     Tick,
+    GhidReply { id: u64, ok: bool, payload: serde_json::Value },
 }
 
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum IpcMessage {
     Ready,
+    GhidCall {
+        id: u64,
+        op: String,
+        #[serde(default)]
+        path: String,
+        #[serde(default, rename = "reportId")]
+        report_id: u8,
+        #[serde(default)]
+        data: Vec<u8>,
+    },
     Rescan,
     QueryStatus,
     Ping,
@@ -102,6 +119,9 @@ fn serve_asset(path: &str) -> Response<Cow<'static, [u8]>> {
         "/" | "/index.html" => (StatusCode::OK, "text/html; charset=utf-8", Cow::Borrowed(UI_HTML.as_bytes())),
         "/styles.css" => (StatusCode::OK, "text/css; charset=utf-8", Cow::Borrowed(UI_CSS.as_bytes())),
         "/app.js" => (StatusCode::OK, "application/javascript; charset=utf-8", Cow::Borrowed(UI_JS.as_bytes())),
+        "/webhid-bridge.js" => (StatusCode::OK, "application/javascript; charset=utf-8", Cow::Borrowed(UI_WEBHID_BRIDGE.as_bytes())),
+        "/universal.js" => (StatusCode::OK, "application/javascript; charset=utf-8", Cow::Borrowed(UI_UNIVERSAL_JS.as_bytes())),
+        "/protocol/om-protocol.js" => (StatusCode::OK, "application/javascript; charset=utf-8", Cow::Borrowed(UI_OM_PROTOCOL)),
         "/fonts/DMSans-Variable.ttf" => (StatusCode::OK, "font/ttf", Cow::Borrowed(UI_FONT_DM_SANS)),
         "/logo.svg" => (StatusCode::OK, "image/svg+xml", Cow::Borrowed(UI_LOGO_SVG)),
         "/mouse/sentinel-base.png" => (StatusCode::OK, "image/png", Cow::Borrowed(UI_MOUSE_BASE)),
@@ -119,13 +139,13 @@ fn serve_asset(path: &str) -> Response<Cow<'static, [u8]>> {
 fn format_tray_tip(snap: &hid_win::DeviceSnapshot) -> String {
     if let Some(st) = &snap.status {
         format!(
-            "Sentinel Control — {}% ({}) · {}",
+            "OmniMouse — {}% ({}) · {}",
             st.battery_percent,
             st.charge_label(),
             st.model_tag
         )
     } else {
-        format!("Sentinel Control — {}", snap.link_mode.label())
+        format!("OmniMouse — {}", snap.link_mode.label())
     }
 }
 
@@ -166,9 +186,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let proxy = event_loop.create_proxy();
 
     let mut builder = WindowBuilder::new()
-        .with_title("Sentinel Control — Cosmic Byte Sentinel")
-        .with_inner_size(LogicalSize::new(1240.0, 810.0))
-        .with_min_inner_size(LogicalSize::new(960.0, 640.0));
+        .with_title("OmniMouse — Universal Mouse Studio")
+        .with_inner_size(LogicalSize::new(1260.0, 820.0))
+        .with_min_inner_size(LogicalSize::new(980.0, 650.0));
     if let Some(icon) = build_app_icon() {
         builder = builder.with_window_icon(Some(icon));
     }
@@ -176,6 +196,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     enable_dark_titlebar(window.hwnd());
 
     let bridge = HidBridge::spawn();
+    let ghid = Arc::new(GenericHidManager::new());
     let initial_state = load_state();
     let initial_tray_on = initial_state.tray_mode;
     let app_state = Rc::new(RefCell::new(initial_state));
@@ -221,8 +242,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if app_state.borrow().tray_mode && tray.is_active() {
                     window.set_visible(false);
                 } else {
+                    ghid.close_all();
                     tray.stop();
                     *control_flow = ControlFlow::Exit;
+                }
+            }
+            Event::UserEvent(UserEvent::GhidReply { id, ok, payload }) => {
+                if let Ok(encoded) = serde_json::to_string(&payload) {
+                    let script = format!(
+                        "window.__nativeHidResolve && window.__nativeHidResolve({id}, {ok}, {encoded});"
+                    );
+                    let _ = webview.evaluate_script(&script);
                 }
             }
             Event::UserEvent(UserEvent::Tick) => {
@@ -235,6 +265,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         }
                         TrayAction::RefreshStatus => bridge.send(HidCommand::QueryStatus),
                         TrayAction::ExitApp => {
+                            ghid.close_all();
                             tray.stop();
                             *control_flow = ControlFlow::Exit;
                             return;
@@ -251,6 +282,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         HidEvent::ReadyToExit { ok, message } => {
                             let _ = ok;
                             let _ = message;
+                            ghid.close_all();
                             tray.stop();
                             *control_flow = ControlFlow::Exit;
                             return;
@@ -324,7 +356,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         };
                         let target_idx = if matched_idx.is_some() {
                             matched_idx
-                        } else if exe != "sentinel-control.exe" {
+                        } else if exe != "omnimouse.exe" && exe != "sentinel-control.exe" {
                             let fb = app_state.borrow().fallback_profile;
                             Some(fb.min(app_state.borrow().profiles.len().saturating_sub(1)))
                         } else {
@@ -346,6 +378,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 }));
                             }
                         }
+                    }
+                }
+
+                let in_events = ghid.drain_input_events();
+                if !in_events.is_empty() {
+                    if let Ok(encoded) = serde_json::to_string(&in_events) {
+                        let script = format!("window.__nativeHidInput && window.__nativeHidInput({encoded});");
+                        let _ = webview.evaluate_script(&script);
                     }
                 }
 
@@ -375,6 +415,44 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             "logs": bridge.logs(),
                             "win_mouse": read_system_mouse(),
                         }));
+                    }
+                    IpcMessage::GhidCall { id, op, path, report_id, data } => {
+                        let mgr = Arc::clone(&ghid);
+                        let pxy = proxy.clone();
+                        let _ = thread::Builder::new().name("omnimouse-ghid-op".into()).spawn(move || {
+                            let (ok, payload) = match op.as_str() {
+                                "list" => {
+                                    let devs = enumerate_all_hid();
+                                    (true, serde_json::to_value(devs).unwrap_or(json!([])))
+                                }
+                                "open" => match mgr.open(&path) {
+                                    Ok(()) => (true, json!(null)),
+                                    Err(e) => (false, json!(e)),
+                                },
+                                "close" => {
+                                    mgr.close(&path);
+                                    (true, json!(null))
+                                }
+                                "close_all" => {
+                                    mgr.close_all();
+                                    (true, json!(null))
+                                }
+                                "send_feature" => match mgr.send_feature(&path, report_id, &data) {
+                                    Ok(()) => (true, json!(null)),
+                                    Err(e) => (false, json!(e)),
+                                },
+                                "receive_feature" => match mgr.receive_feature(&path, report_id) {
+                                    Ok(bytes) => (true, json!(bytes)),
+                                    Err(e) => (false, json!(e)),
+                                },
+                                "send_report" => match mgr.send_report(&path, report_id, &data) {
+                                    Ok(()) => (true, json!(null)),
+                                    Err(e) => (false, json!(e)),
+                                },
+                                _ => (false, json!(format!("Unknown HID op: {op}"))),
+                            };
+                            let _ = pxy.send_event(UserEvent::GhidReply { id, ok, payload });
+                        });
                     }
                     IpcMessage::Rescan => bridge.send(HidCommand::Rescan),
                     IpcMessage::QueryStatus => bridge.send(HidCommand::QueryStatus),

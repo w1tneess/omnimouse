@@ -1,24 +1,26 @@
 # Architecture
 
-Sentinel Control is a single-binary pure-Rust Windows desktop application (`wry` + `tao` over Windows WebView2 + direct `windows-sys` Win32 APIs). All HTML, CSS, JavaScript, and the self-hosted **DM Sans Variable** font are compiled straight into the executable via `include_str!` / `include_bytes!` and served offline via `http://app.localhost/`. No Node.js, npm, or Vite build step is required.
+OmniMouse is a single-binary pure-Rust Windows desktop application (`wry` + `tao` over Windows WebView2 + direct `windows-sys` Win32 APIs). All HTML, CSS, JavaScript, the self-hosted **DM Sans Variable** font, and the pinned offline `@openmouse/protocol` bundle (`ui/protocol/om-protocol.js`, 65+ brands) are compiled straight into the executable via `include_str!` / `include_bytes!` and served offline via `http://app.localhost/`. Zero Node.js or npm is required at runtime.
 
 ## Module Layout
 
 | File | Responsibility |
 | --- | --- |
-| `build.rs` | Compiles `assets/sentinel.ico` via Windows Kits `rc.exe` into the executable's PE icon resource (zero external crates). |
-| `assets/logo.svg` / `sentinel.ico` | Customized Cosmic Byte `CB` diamond emblem (obsidian-titanium & amber-gold with precision center spine) and multi-resolution Windows icon (`16–256 px`). |
-| `installer/sentinel-control.iss` | Inno Setup 6 Windows installer definition producing `SentinelControl-Setup-<ver>.exe` with custom wizard banners (`installer/assets/*.bmp`), per-user default install, Start Menu/Desktop shortcuts, and clean uninstaller. |
-| `src/main.rs` | `tao` native window (`1240×810`, min `960×640`), Windows 11 dark titlebar (`DWMWA_USE_IMMERSIVE_DARK_MODE`), embedded RGBA window icon, `wry` custom protocol asset server, JSON IPC bridge (`window.ipc.postMessage` ↔ `evaluate_script`), Save & Exit, opt-in tray/auto-switch orchestration, and 450 ms UI state push loop. |
-| `src/tray_win.rs` | Opt-in pure-Win32 `Shell_NotifyIconW` tray icon loading embedded PE icon resource ID `1`, live deduplicated battery tooltip, low-battery warning balloon, and Open / Refresh / Exit popup menu (removed cleanly when disabled or on exit). |
+| `build.rs` | Compiles `assets/omnimouse.ico` via Windows Kits `rc.exe` into the executable's PE icon resource (zero external crates). |
+| `assets/logo.svg` / `omnimouse.ico` | Original OmniMouse orbital precision emblem and multi-resolution Windows icon (`16–256 px`). |
+| `installer/sentinel-control.iss` | Inno Setup 6 Windows installer definition producing `OmniMouse-Setup-<ver>.exe` with custom wizard banners (`installer/assets/*.bmp`), per-user default install, Start Menu/Desktop shortcuts, and clean uninstaller. |
+| `scripts/bundle-openmouse-protocol.mjs` | Reproducible `esbuild` script bundling `OpenMouse-Project/mouse-protocol` (`7f0c253cb5211d6d6485e00cd11e147901dc8fed`) into `ui/protocol/om-protocol.js`. |
+| `src/main.rs` | `tao` native window (`1260×820`, min `980×650`), Windows 11 dark titlebar, embedded RGBA window icon, `wry` custom protocol asset server, async `GhidCall` RPC dispatch, `Save & exit`, opt-in tray/auto-switch orchestration, and 450 ms UI state push loop. |
+| `src/hid_generic.rs` | Generic Win32 WebHID bridge enumerating every connected HID collection with real `ReportID` lists (`HidP_GetButtonCaps` / `HidP_GetValueCaps`), async open/close, `HidD_SetFeature` / `HidD_GetFeature` / `WriteFile` / `HidD_SetOutputReport`, and `CancelIoEx`-backed `inputreport` streaming threads. |
+| `src/tray_win.rs` | Opt-in pure-Win32 `Shell_NotifyIconW` tray icon loading embedded PE icon resource ID `1`, live deduplicated battery tooltip, low-battery warning balloon, and Open / Refresh / Exit popup menu. |
 | `src/protocol.rs` | Pure, unit-tested protocol codec for Cosmic Byte Sentinel (`M019` / `PMW3325`): 59-step DPI ladder, 33-byte `0x0C` framing, all 10 LED modes, buttons, chunked macros, `0x20` status decoder, and `0x05` input-event decoder. |
-| `src/hid_win.rs` | Direct Win32 HID enumeration (`SetupDi*`, `HidD_*`, `HidP_GetCaps`), background worker thread owning device handles, command queue (`mpsc`), `ApplyAndExit` onboard flush, foreground `.exe` lookup (`QueryFullProcessImageNameW`), 3-second battery/link polling, passive `0x05` input-report listener, and ring-buffered hex packet logger. |
+| `src/hid_win.rs` | Dedicated native Win32 HID worker for Cosmic Byte Sentinel (`248A:5B2E/5B2F`), `ApplyAndExit`, foreground `.exe` lookup, 3-second battery/link polling, passive `0x05` input listener, and ring-buffered hex packet logger. |
 | `src/win_mouse.rs` | Universal Win32 mouse settings (`SystemParametersInfoW`, `GetDoubleClickTime`/`SetDoubleClickTime`, `SwapMouseButton`). |
-| `src/profile.rs` | Profile/macro/rule/theme JSON persistence (`%APPDATA%\sentinel-control\state.json`), validated/clamped JSON backup export/import (`parse_and_validate_state_json`), presets, and UTF-16LE importer for official Sentinel `.psf` files (`%APPDATA%\GamingMouseData20230410B\config\`). |
-| `ui/index.html` | 7-page desktop layout (`Overview`, `DPI stages`, `LED lighting`, `Performance`, `Buttons`, `Macros`, `Windows & HID`), collapsible sidebar, topbar, floating pending-changes bar, and toast stack. |
-| `ui/styles.css` | OpenMouse-inspired obsidian design tokens, 6 themes, specular card sheen, inset wells, sliding segmented controls, 36×20 switches, accent-filled range sliders, reduced-motion guard, and hover-gated micro-interactions. |
-| `ui/mouse/sentinel-*.png` | Clean transparent cutout (`437×828`) from a sharp studio remaster of the real Cosmic Byte Sentinel paired with separate elongated-honeycomb RGB and scroll-wheel DPI light-pipe masks (`386 KiB` total, embedded via `include_bytes!`). |
-| `ui/app.js` | Real Sentinel photo stage with live 60fps mask-composited RGB simulation across all 10 hardware modes (7-zone `ColorfulSteady`, `ledEpoch` phase sync, `Match UI theme`), interactive frosted-glass button pins (`1–6`), `Ctrl+K` Command Palette (`Ctrl+Q` Save & Exit), live macro recorder & timeline editor, JSON backup triggers, non-disruptive `renderSystemLive()` snapshot refresh, ambient phosphor ASCII field canvas, Polling Rate oscilloscope canvas, and IPC state binding. |
+| `src/profile.rs` | Profile/macro/rule/theme JSON persistence (`%APPDATA%\omnimouse\state.json`, auto-migrating legacy `sentinel-control\state.json`), validated/clamped JSON backup export/import, presets, and `.psf` importer. |
+| `ui/webhid-bridge.js` | Standard W3C `HIDDevice` shim over Rust IPC plus `discoverMice()` driver scoring/ranking. |
+| `ui/universal.js` | Sidebar multi-device switcher, deferred `om-protocol.js` loader, dynamic capability-driven UI for 65+ OpenMouse brands, and read-only HID diagnostics JSON exporter. |
+| `ui/index.html` / `styles.css` / `app.js` | Full desktop shell, verified Sentinel 7-tab studio, 6 themes, `Ctrl+K` Command Palette, live macro recorder, and Polling Rate oscilloscope. |
+| `ui/mouse/sentinel-*.png` | Clean studio-remastered Cosmic Byte Sentinel cutout (`437×828`) with honeycomb RGB & wheel masks (`386 KiB` embedded). |
 | `ui/fonts/DMSans-Variable.ttf` | Self-hosted DM Sans variable font (SIL OFL 1.1; license in `ui/fonts/DM-Sans-OFL.txt`). |
 
 ## Threading Model

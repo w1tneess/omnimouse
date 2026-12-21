@@ -206,6 +206,13 @@ pub fn app_state_path() -> PathBuf {
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
+    base.join("omnimouse").join("state.json")
+}
+
+fn legacy_state_path() -> PathBuf {
+    let base = std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
     base.join("sentinel-control").join("state.json")
 }
 
@@ -221,7 +228,8 @@ pub fn official_sentinel_config_dir() -> Option<PathBuf> {
 
 pub fn load_state() -> AppState {
     let path = app_state_path();
-    if let Ok(text) = std::fs::read_to_string(&path) {
+    let candidate = if path.exists() { path } else { legacy_state_path() };
+    if let Ok(text) = std::fs::read_to_string(&candidate) {
         if let Ok(mut st) = serde_json::from_str::<AppState>(&text) {
             if st.profiles.is_empty() {
                 st = AppState::default();

@@ -1,6 +1,19 @@
 # Changelog
 
-All notable changes to Sentinel Control are documented in this file.
+All notable changes to OmniMouse (formerly Sentinel Control) are documented in this file.
+
+## [1.0.0] - 2026-12-21
+
+### Added
+- **Universal Multi-Mouse Architecture (65+ Brands):** Embedded OpenMouse's `@openmouse/protocol` (`7f0c253cb5211d6d6485e00cd11e147901dc8fed`, `AGPL-3.0-or-later`) offline into `ui/protocol/om-protocol.js` (`scripts/bundle-openmouse-protocol.mjs`) and connected it through a pure-Rust Win32 WebHID bridge (`src/hid_generic.rs` + `ui/webhid-bridge.js`) with real HID `ReportID` enumeration (`HidP_GetButtonCaps` / `HidP_GetValueCaps`), async non-blocking IPC, and `CancelIoEx`-backed `inputreport` streaming — zero Node.js at runtime and zero browser permission prompts.
+- **Sidebar Multi-Device Switcher & Dynamic Capability Studio (`ui/universal.js`):** Auto-detects every connected mouse (`Cosmic Byte Sentinel M019`, any of 65+ OpenMouse brands including Logitech, Razer, SteelSeries, Pulsar, Lamzu, ATK, VGN, MCHOSE, Glorious, Keychron, Endgame Gear, HyperX, ASUS, Redragon, and more, plus generic Windows fallback mice). Dynamically renders only the controls each connected driver actually exposes (DPI / stages / X-Y, polling rate, LOD, debounce, motion sync, angle snapping, ripple control, hi-res/invert scroll, lighting zones).
+- **Read-Only HID Diagnostics Exporter:** Generic fallback mice can export a safe read-only HID descriptor JSON for adding new verified drivers.
+- **Seamless Legacy Config Migration:** Reads `%APPDATA%\omnimouse\state.json` and automatically migrates from `%APPDATA%\sentinel-control\state.json` on first run.
+
+### Changed
+- **Rebranded to OmniMouse (`omnimouse.exe` / `OmniMouse-Setup-1.0.0.exe`):** Original obsidian-titanium precision mouse + emerald-cyan orbital ring logo (`assets/logo.svg`, `ui/logo.svg`, 7-size `assets/omnimouse.ico`, updated Inno Setup banners), new repo name `w1tneess/omnimouse`, and updated `SECURITY.md`, `THIRD_PARTY_NOTICES.md`, `ARCHITECTURE.md`, and `README.md`.
+- Kept the **Cosmic Byte Sentinel (`248A:5B2E/5B2F`)** on its physically verified native Rust `M019` backend and exact `437×828` cutout with zero regressions.
+- Deferred loading of the `1.93 MB` `om-protocol.js` bundle in `ui/universal.js` so initial window paint is instant before background multi-device discovery completes.
 
 ## [0.5.1] - 2026-12-21
 

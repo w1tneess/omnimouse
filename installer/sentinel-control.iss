@@ -1,14 +1,14 @@
-; Sentinel Control Windows Installer (Inno Setup 6)
+; OmniMouse Windows Installer (Inno Setup 6)
 ; Build with: "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer\sentinel-control.iss
 
-#define MyAppName "Sentinel Control"
-#define MyAppVersion "0.5.1"
+#define MyAppName "OmniMouse"
+#define MyAppVersion "1.0.0"
 #define MyAppPublisher "w1tneess"
-#define MyAppURL "https://github.com/w1tneess/sentinel-control"
-#define MyAppExeName "sentinel-control.exe"
+#define MyAppURL "https://github.com/w1tneess/omnimouse"
+#define MyAppExeName "omnimouse.exe"
 
 [Setup]
-AppId={{7B4E2C9A-4D31-4A8F-9F1C-5E8C3B2A0F50}
+AppId={{9E3D7A14-8B62-4C1F-9D5E-2A7B4F6C8E10}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} v{#MyAppVersion}
@@ -21,8 +21,8 @@ DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 LicenseFile=..\LICENSE
 OutputDir=..\dist
-OutputBaseFilename=SentinelControl-Setup-{#MyAppVersion}
-SetupIconFile=..\assets\sentinel.ico
+OutputBaseFilename=OmniMouse-Setup-{#MyAppVersion}
+SetupIconFile=..\assets\omnimouse.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
 WizardStyle=modern
@@ -39,7 +39,7 @@ CloseApplications=yes
 RestartApplications=no
 VersionInfoVersion={#MyAppVersion}.0
 VersionInfoCompany={#MyAppPublisher}
-VersionInfoDescription={#MyAppName} Installer — Native Rust mouse control panel
+VersionInfoDescription={#MyAppName} Installer — Universal native Rust mouse studio
 VersionInfoProductName={#MyAppName}
 
 [Languages]
@@ -55,8 +55,8 @@ Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Comment: "Control Cosmic Byte Sentinel & Windows mouse settings"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; Comment: "Control Cosmic Byte Sentinel & Windows mouse settings"
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Comment: "Universal mouse studio — 65+ brands + Windows mouse controls"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; Comment: "Universal mouse studio — 65+ brands + Windows mouse controls"
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent

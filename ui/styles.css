@@ -982,6 +982,43 @@ h3 {
   box-shadow: inset 0 0 0 1px var(--line-1);
 }
 
+/* OmniMouse sidebar multi-device switcher */
+.device-switcher-box {
+  margin: 4px 0 8px;
+  padding: 8px 9px;
+  border-radius: var(--r-md);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ds-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
+.select-wrap.is-full,
+.om-select.is-full {
+  width: 100%;
+  min-width: 0;
+}
+.ds-meta {
+  font-size: 10.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shell.is-collapsed .device-switcher-box {
+  display: none;
+}
+
 .cap-grid {
   display: flex;
   flex-wrap: wrap;

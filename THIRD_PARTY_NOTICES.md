@@ -1,6 +1,10 @@
 # Third-Party Notices & Attributions
 
-Sentinel Control is licensed under the **GNU Affero General Public License v3.0 or later** ([`LICENSE`](LICENSE)).
+OmniMouse is licensed under the **GNU Affero General Public License v3.0 or later** ([`LICENSE`](LICENSE)).
+
+## Bundled Protocol Engine
+
+- **`@openmouse/protocol` (`ui/protocol/om-protocol.js`)** — Copyright OpenMouse Project contributors, licensed under the **GNU Affero General Public License v3.0 or later** (`AGPL-3.0-or-later`). Bundled unmodified from [`OpenMouse-Project/mouse-protocol`](https://github.com/OpenMouse-Project/mouse-protocol) commit `7f0c253cb5211d6d6485e00cd11e147901dc8fed` via [`scripts/bundle-openmouse-protocol.mjs`](scripts/bundle-openmouse-protocol.mjs).
 
 ## Bundled Assets
 
@@ -8,7 +12,7 @@ Sentinel Control is licensed under the **GNU Affero General Public License v3.0 
 
 ## Rust Dependencies
 
-Compiled statically into `sentinel-control.exe` via Cargo (`Cargo.toml` / `Cargo.lock`):
+Compiled statically into `omnimouse.exe` via Cargo (`Cargo.toml` / `Cargo.lock`):
 
 | Crate | License | Purpose |
 | --- | --- | --- |
@@ -18,15 +22,8 @@ Compiled statically into `sentinel-control.exe` via Cargo (`Cargo.toml` / `Cargo
 | `serde` / `serde_json` | MIT OR Apache-2.0 | Profile, macro, and IPC JSON serialization |
 | `windows-sys` | MIT OR Apache-2.0 | Direct Win32 HID, Shell tray, GDI, DWM, and mouse settings bindings |
 
-Transitive dependency licenses can be inspected via `cargo metadata` or `Cargo.lock`.
-
-## Protocol & Design References
-
-- UI aesthetic and HID protocol cross-checks reference the open-source **[OpenMouse Project](https://github.com/OpenMouse-Project)** (`openmouse`, `Desktop`, and `mouse-protocol` / `@openmouse/protocol/kmart`).
-
 ## Trademarks & Non-Affiliation
 
-- **Cosmic Byte** and **Sentinel** are trademarks of their respective owners. The app icon (`assets/logo.svg`) is a custom vector stylization inspired by the official Cosmic Byte Sentinel `CB` diamond mark for identification on the user's own hardware.
-- **PixArt** and **PMW3325** are trademarks of PixArt Imaging Inc.
+- **Cosmic Byte**, **Sentinel**, **Logitech**, **Razer**, **SteelSeries**, **Pulsar**, **Lamzu**, **ATK**, **Glorious**, **Keychron**, **PixArt**, and all other brand/product names referenced by `@openmouse/protocol` are trademarks of their respective owners.
 - **Windows** and **WebView2** are trademarks of Microsoft Corporation.
-- Sentinel Control is an independent community project and is **not affiliated with, endorsed by, or sponsored by** Cosmic Byte, PixArt, or the OpenMouse Project.
+- OmniMouse is an independent open-source project and is **not affiliated with, endorsed by, or sponsored by** any hardware manufacturer or the OpenMouse Project.
