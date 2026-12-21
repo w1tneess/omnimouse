@@ -1,0 +1,30 @@
+[package]
+name = "sentinel-control"
+version = "0.1.0"
+edition = "2021"
+description = "Native Rust Windows control panel for Cosmic Byte Sentinel (M019 / PMW3325) and universal Windows mouse tuning"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/w1tneess/sentinel-control"
+readme = "README.md"
+keywords = ["mouse", "hid", "windows", "cosmic-byte", "openmouse"]
+categories = ["hardware-support", "gui"]
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Devices_HumanInterfaceDevice",
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_Security",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
