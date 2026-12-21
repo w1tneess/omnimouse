@@ -1,4 +1,4 @@
-/* Sentinel Control v0.2.0 — OpenMouse-inspired UI over native Rust Win32 HID IPC */
+/* Sentinel Control v0.3.0 — Modern OpenMouse-inspired UI over native Rust Win32 HID IPC */
 
 const PMW3325_LADDER = [
   200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000,2100,
@@ -412,10 +412,10 @@ function updatePendingBar() {
   if (state.dirty > 0 && !state.app?.auto_apply) {
     bar.classList.remove("hidden");
     document.getElementById("pending-text").textContent = `${state.dirty} change${state.dirty === 1 ? "" : "s"} ready to write to Sentinel`;
-    applyLabel.textContent = "Apply to mouse ●";
+    applyLabel.textContent = `Apply (${state.dirty})`;
   } else {
     bar.classList.add("hidden");
-    applyLabel.textContent = "Apply to mouse";
+    applyLabel.textContent = "Apply";
   }
 }
 
@@ -459,12 +459,14 @@ function renderStatus() {
   const dotCls = !connected ? "is-bad" : linked ? "is-ok" : "is-warn";
   document.getElementById("sb-dot").className = `status-dot ${dotCls}`;
   document.getElementById("hero-dot").className = `status-dot ${dotCls}`;
+  document.getElementById("tb-dot").className = `status-dot ${dotCls}`;
   document.getElementById("sb-link").textContent = !connected ? "Offline" : s.link_mode;
   document.getElementById("hero-conn-text").textContent = !connected ? "Not connected" : (linked ? s.link_mode : `${s.link_mode} · sleeping`);
   document.getElementById("hero-vidpid").textContent = s.link_mode === "Wired USB" ? "248A:5B2E" : "248A:5B2F";
 
   const batt = st ? st.battery_percent : null;
   document.getElementById("sb-batt").textContent = batt !== null ? `${batt}%` : "–";
+  document.getElementById("tb-batt").textContent = batt !== null ? `${batt}%` : "–";
   document.getElementById("fig-batt").textContent = batt !== null ? `${batt}` : "–";
   document.getElementById("fig-batt-meta").textContent = st ? (st.charge_state === 1 ? "Charging" : st.charge_state === 2 ? "Fully charged" : "On battery") : "Connect mouse";
   const fill = document.getElementById("sb-batt-fill");
@@ -536,6 +538,27 @@ function renderAll() {
       renderAll();
     };
     chips.appendChild(b);
+  });
+
+  // Overview quick tune dock (polling, LOD, top 6 LED effects)
+  renderSegmented("ov-seg-polling", [[125,"125"],[250,"250"],[500,"500"],[1000,"1000"]], prof.polling_hz, (v) => {
+    prof.polling_hz = v; markDirty({ type: "apply_polling", hz: v }); renderAll();
+  });
+  renderSegmented("ov-seg-lod", [[1,"1 mm"],[2,"2 mm"]], prof.lift_off_mm, (v) => {
+    prof.lift_off_mm = v; markDirty({ type: "apply_lod", mm: v }); renderAll();
+  });
+  const ledQuick = document.getElementById("ov-led-chips");
+  ledQuick.innerHTML = "";
+  ["Off", "Steady", "Breathing", "ColorfulStreaming", "Neon", "Wave"].forEach((id) => {
+    const m = LIGHTING_MODES.find((x) => x.id === id);
+    if (!m) return;
+    const b = document.createElement("button");
+    b.className = `qt-chip ${prof.lighting.mode === id ? "is-active" : ""}`;
+    b.textContent = m.label;
+    b.onclick = () => {
+      prof.lighting.mode = id; markDirty({ type: "apply_lighting", profile: prof }); renderAll();
+    };
+    ledQuick.appendChild(b);
   });
 
   // Overview summary chips
@@ -1063,10 +1086,121 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-mouse-mount").innerHTML = createMouseSvg("bt");
 
   document.querySelectorAll("#overview-mouse-mount .svg-btn-zone").forEach((g) => {
-    g.onclick = () => { state.selectedBtn = parseInt(g.dataset.btn, 10); setPage("buttons"); renderButtonsPage(); };
+    const btnIdx = parseInt(g.dataset.btn, 10);
+    g.onclick = () => { state.selectedBtn = btnIdx; setPage("buttons"); renderButtonsPage(); };
+    g.onmouseenter = () => {
+      const p = activeProfile();
+      const pill = document.getElementById("overview-hover-pill");
+      if (p && pill) {
+        pill.textContent = `${btnIdx + 1} · ${BUTTON_LABELS[btnIdx]} → ${p.buttons[btnIdx].label}`;
+        pill.classList.remove("hidden");
+      }
+    };
+    g.onmouseleave = () => {
+      const pill = document.getElementById("overview-hover-pill");
+      if (pill) pill.classList.add("hidden");
+    };
   });
   document.querySelectorAll("#btn-mouse-mount .svg-btn-zone").forEach((g) => {
     g.onclick = () => { state.selectedBtn = parseInt(g.dataset.btn, 10); renderButtonsPage(); };
+  });
+
+  // Inline DPI stepper on hero stage
+  const stepDpi = (dir) => {
+    const p = activeProfile();
+    if (!p) return;
+    const st = p.dpi.stages[p.dpi.active_stage];
+    const curIdx = Math.max(0, PMW3325_LADDER.indexOf(st.dpi));
+    const nextIdx = Math.max(0, Math.min(PMW3325_LADDER.length - 1, curIdx + dir));
+    if (nextIdx === curIdx) return;
+    st.dpi = PMW3325_LADDER[nextIdx];
+    markDirty({ type: "apply_dpi", profile: p });
+    renderAll();
+  };
+  document.getElementById("ov-dpi-minus").onclick = () => stepDpi(-1);
+  document.getElementById("ov-dpi-plus").onclick = () => stepDpi(1);
+
+  // Command Palette (Ctrl+K) & Keyboard shortcuts
+  const cmdBackdrop = document.getElementById("cmd-backdrop");
+  const cmdInput = document.getElementById("cmd-input");
+  const cmdList = document.getElementById("cmd-list");
+  let cmdSel = 0;
+  let cmdMatches = [];
+
+  const buildCommands = () => {
+    const p = activeProfile();
+    const list = [
+      { label: "Apply all changes to mouse", group: "Action", run: applyAll },
+      { label: "Refresh mouse status (0x20)", group: "Action", run: () => send("query_status") },
+      { label: "Wake / ping mouse (0x0F)", group: "Action", run: () => send("ping") },
+      { label: "Rescan HID devices", group: "Action", run: () => send("rescan") },
+      { label: "Import official Sentinel .psf profiles", group: "Action", run: () => send("import_official_profiles") },
+      { label: "Toggle compact sidebar", group: "View", run: () => document.getElementById("shell").classList.toggle("is-collapsed") },
+      ...[["overview","Overview"],["dpi","DPI stages"],["lighting","LED lighting"],["performance","Performance"],["buttons","Buttons"],["macros","Macros"],["system","Windows & HID"]].map(([id, name]) => ({
+        label: `Go to ${name}`, group: "Page", run: () => setPage(id),
+      })),
+    ];
+    if (p) {
+      [125,250,500,1000].forEach((hz) => list.push({
+        label: `Set polling rate to ${hz} Hz`, group: "Performance",
+        run: () => { p.polling_hz = hz; markDirty({ type: "apply_polling", hz }); renderAll(); },
+      }));
+      [1,2].forEach((mm) => list.push({
+        label: `Set lift-off distance to ${mm} mm`, group: "Performance",
+        run: () => { p.lift_off_mm = mm; markDirty({ type: "apply_lod", mm }); renderAll(); },
+      }));
+      LIGHTING_MODES.forEach((m) => list.push({
+        label: `LED mode: ${m.label}`, group: "Lighting",
+        run: () => { p.lighting.mode = m.id; markDirty({ type: "apply_lighting", profile: p }); renderAll(); },
+      }));
+      state.app.profiles.forEach((prof, i) => list.push({
+        label: `Switch profile: ${prof.name}`, group: "Profile",
+        run: () => { state.app.active_profile = i; markDirty(); renderAll(); },
+      }));
+    }
+    THEMES.forEach((t) => list.push({
+      label: `Theme: ${t.label}`, group: "Appearance",
+      run: () => { applyTheme(t.id); if (state.app) { state.app.accent = t.rust; send("save_state", { state: state.app }); } },
+    }));
+    return list;
+  };
+
+  const renderCmdList = () => {
+    const q = cmdInput.value.trim().toLowerCase();
+    cmdMatches = buildCommands().filter((c) => !q || c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q));
+    if (cmdSel >= cmdMatches.length) cmdSel = 0;
+    cmdList.innerHTML = cmdMatches.length
+      ? cmdMatches.slice(0, 14).map((c, i) => `<button class="cmd-item ${i === cmdSel ? "is-selected" : ""}" data-ci="${i}"><span>${c.label}</span><small>${c.group}</small></button>`).join("")
+      : `<div class="setting-desc" style="padding:14px">No matching commands</div>`;
+    cmdList.querySelectorAll(".cmd-item").forEach((el) => {
+      el.onclick = () => { const c = cmdMatches[parseInt(el.dataset.ci, 10)]; closeCmd(); c?.run(); };
+    });
+  };
+  const openCmd = () => { cmdBackdrop.classList.remove("hidden"); cmdInput.value = ""; cmdSel = 0; renderCmdList(); cmdInput.focus(); };
+  const closeCmd = () => cmdBackdrop.classList.add("hidden");
+
+  document.getElementById("btn-open-cmd").onclick = openCmd;
+  cmdBackdrop.onclick = (e) => { if (e.target === cmdBackdrop) closeCmd(); };
+  cmdInput.oninput = () => { cmdSel = 0; renderCmdList(); };
+  cmdInput.onkeydown = (e) => {
+    const max = Math.min(cmdMatches.length, 14);
+    if (e.key === "ArrowDown") { e.preventDefault(); cmdSel = (cmdSel + 1) % Math.max(1, max); renderCmdList(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); cmdSel = (cmdSel - 1 + Math.max(1, max)) % Math.max(1, max); renderCmdList(); }
+    else if (e.key === "Enter" && cmdMatches[cmdSel]) { e.preventDefault(); const c = cmdMatches[cmdSel]; closeCmd(); c.run(); }
+    else if (e.key === "Escape") closeCmd();
+  };
+
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmd(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); applyAll(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") { e.preventDefault(); document.getElementById("shell").classList.toggle("is-collapsed"); return; }
+    if (e.key === "Escape" && !cmdBackdrop.classList.contains("hidden")) { closeCmd(); return; }
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && tag !== "input" && tag !== "select" && cmdBackdrop.classList.contains("hidden")) {
+      const pages = ["overview","dpi","lighting","performance","buttons","macros","system"];
+      const num = parseInt(e.key, 10);
+      if (num >= 1 && num <= 7) setPage(pages[num - 1]);
+    }
   });
 
   // Nav

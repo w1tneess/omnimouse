@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Obsidian squircle chassis -->
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#191F27"/>
+      <stop offset="48%" stop-color="#0D1015"/>
+      <stop offset="100%" stop-color="#07090C"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#5DDE89" stop-opacity="0.22"/>
+    </linearGradient>
+    <!-- Ambient phosphor core glow -->
+    <radialGradient id="aura" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#5DDE89" stop-opacity="0.30"/>
+      <stop offset="55%" stop-color="#2BB57D" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Sculpted metal/matte blade surfaces -->
+    <linearGradient id="blade-l" x1="15%" y1="10%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#F2F6FA"/>
+      <stop offset="52%" stop-color="#C8D3DF"/>
+      <stop offset="100%" stop-color="#7B8796"/>
+    </linearGradient>
+    <linearGradient id="blade-r" x1="85%" y1="10%" x2="15%" y2="95%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#D4DEE8"/>
+      <stop offset="100%" stop-color="#8793A2"/>
+    </linearGradient>
+    <!-- Sentinel emerald optical core -->
+    <linearGradient id="core" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#9BFFC0"/>
+      <stop offset="50%" stop-color="#5DDE89"/>
+      <stop offset="100%" stop-color="#19B57A"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1FB87F" stop-opacity="0.15"/>
+      <stop offset="50%" stop-color="#7CFFB0"/>
+      <stop offset="100%" stop-color="#1FB87F" stop-opacity="0.15"/>
+    </linearGradient>
+    <filter id="glow" filterUnits="userSpaceOnUse" x="180" y="80" width="152" height="300">
+      <feGaussianBlur stdDeviation="14" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softglow" filterUnits="userSpaceOnUse" x="80" y="260" width="352" height="210">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle container -->
+  <rect x="20" y="20" width="472" height="472" rx="116" fill="url(#bg)"/>
+  <rect x="20.75" y="20.75" width="470.5" height="470.5" rx="115.25" fill="none" stroke="url(#rim)" stroke-width="2.5"/>
+
+  <!-- Subtle corner sheen & aura -->
+  <circle cx="256" cy="240" r="185" fill="url(#aura)"/>
+
+  <!-- Precision sensor reticle ring (ultra-subtle geometric anchor) -->
+  <circle cx="256" cy="256" r="154" fill="none" stroke="#5DDE89" stroke-opacity="0.09" stroke-width="1.5" stroke-dasharray="6 10"/>
+
+  <!-- Ambient underglow behind sentinel wings -->
+  <path d="M180 342 C210 388 302 388 332 342" fill="none" stroke="#5DDE89" stroke-opacity="0.55" stroke-width="16" stroke-linecap="round" filter="url(#softglow)"/>
+
+  <!-- Left sculpted Sentinel blade (sleek wing + mouse shell) -->
+  <path d="M236 108
+           C168 114 134 168 134 240
+           C134 294 152 338 192 368
+           L233 399
+           C238 403 243 399 243 392
+           L243 340
+           C243 334 239 328 234 324
+           L212 306
+           C190 288 180 264 180 232
+           C180 192 198 168 225 160
+           C232 158 236 152 236 144
+           Z"
+        fill="url(#blade-l)"/>
+
+  <!-- Right sculpted Sentinel blade (mirrored) -->
+  <path d="M276 108
+           C344 114 378 168 378 240
+           C378 294 360 338 320 368
+           L279 399
+           C274 403 269 399 269 392
+           L269 340
+           C269 334 273 328 278 324
+           L300 306
+           C322 288 332 264 332 232
+           C332 192 314 168 287 160
+           C280 158 276 152 276 144
+           Z"
+        fill="url(#blade-r)"/>
+
+  <!-- Optical scroll-wheel / Sentinel crest diamond core -->
+  <g filter="url(#glow)">
+    <rect x="234" y="138" width="44" height="92" rx="22" fill="url(#core)"/>
+    <path d="M256 266 L282 296 L256 326 L230 296 Z" fill="url(#core)"/>
+  </g>
+  <!-- Crisp machined inner highlight inside wheel pill -->
+  <rect x="249" y="158" width="14" height="30" rx="7" fill="#0B1310" fill-opacity="0.35"/>
+  <!-- Tiny precision lens pupil inside diamond -->
+  <circle cx="256" cy="296" r="6.5" fill="#08130E"/>
+
+  <!-- Luminous rear diffuser arc -->
+  <path d="M174 360 C210 418 302 418 338 360" fill="none" stroke="url(#arc)" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Top-left micro-gloss arc -->
+  <path d="M148 182 C156 142 186 118 228 112" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+  <path d="M364 182 C356 142 326 118 284 112" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+</svg>

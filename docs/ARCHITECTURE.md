@@ -6,7 +6,9 @@ Sentinel Control is a single-binary pure-Rust Windows desktop application (`wry`
 
 | File | Responsibility |
 | --- | --- |
-| `src/main.rs` | `tao` native window (`1240×800`, min `960×640`), Windows 11 dark titlebar (`DWMWA_USE_IMMERSIVE_DARK_MODE`), programmatic icon, `wry` custom protocol asset server, JSON IPC bridge (`window.ipc.postMessage` ↔ `evaluate_script`), and 450 ms UI state push loop. |
+| `build.rs` | Compiles `assets/sentinel.ico` via Windows Kits `rc.exe` into the executable's PE icon resource (zero external crates). |
+| `assets/logo.svg` / `sentinel.ico` | Master geometric Sentinel emblem and multi-resolution Windows icon (`16–256 px`). |
+| `src/main.rs` | `tao` native window (`1240×800`, min `960×640`), Windows 11 dark titlebar (`DWMWA_USE_IMMERSIVE_DARK_MODE`), embedded RGBA window icon, `wry` custom protocol asset server, JSON IPC bridge (`window.ipc.postMessage` ↔ `evaluate_script`), and 450 ms UI state push loop. |
 | `src/protocol.rs` | Pure, unit-tested protocol codec for Cosmic Byte Sentinel (`M019` / `PMW3325`): 59-step DPI ladder, 33-byte `0x0C` framing, all 10 LED modes, buttons, chunked macros, `0x20` status decoder, and `0x05` input-event decoder. |
 | `src/hid_win.rs` | Direct Win32 HID enumeration (`SetupDi*`, `HidD_*`, `HidP_GetCaps`), background worker thread owning device handles, command queue (`mpsc`), 3-second battery/link polling, passive `0x05` input-report listener, and ring-buffered hex packet logger. |
 | `src/win_mouse.rs` | Universal Win32 mouse settings (`SystemParametersInfoW`, `GetDoubleClickTime`/`SetDoubleClickTime`, `SwapMouseButton`). |

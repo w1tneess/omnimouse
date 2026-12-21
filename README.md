@@ -1,10 +1,18 @@
-# Sentinel Control
+<div align="center">
+  <img src="assets/logo-256.png" alt="Sentinel Control logo" width="112" height="112" />
+  <h1>Sentinel Control</h1>
+  <p><strong>Native Rust Windows control panel for Cosmic Byte Sentinel (M019 / PMW3325) and universal Windows mouse tuning.</strong></p>
+</div>
 
-A lightweight, native Rust Windows control panel for the **Cosmic Byte Sentinel** (`M019` / PixArt `PMW3325`, `248A:5B2F` 2.4 GHz wireless receiver & `248A:5B2E` wired USB), plus universal Windows mouse controls that work with any mouse.
-
-Built on a **pure-Rust `wry` + `tao` desktop shell** (~1.8 MB single `.exe`, ~26 MB RAM, zero Node.js/npm/Electron) with a dark instrument-style interface inspired by [OpenMouse Desktop](https://github.com/OpenMouse-Project/Desktop), self-hosted **DM Sans** typography, an animated sculpted SVG mouse, and protocol cross-checks against [`@openmouse/protocol/kmart`](https://github.com/OpenMouse-Project/mouse-protocol).
+Built on a **pure-Rust `wry` + `tao` desktop shell** (~1.9 MB single `.exe` with embedded multi-size Windows icon, ~26 MB RAM, zero Node.js/npm/Electron) with a modern OpenMouse-inspired dark studio interface, self-hosted **DM Sans** typography, a `Ctrl+K` Command Palette, an interactive sculpted SVG mouse, and protocol cross-checks against [`@openmouse/protocol/kmart`](https://github.com/OpenMouse-Project/mouse-protocol).
 
 ![Sentinel Control Overview](docs/screenshot.png)
+
+## Highlights
+
+- **Bespoke Brand Logo & Native PE Icon:** Custom geometric winged-shield optical mouse emblem (`assets/logo.svg`, `logo-512.png`, multi-size `sentinel.ico` embedded straight into `sentinel-control.exe` via `build.rs`).
+- **Command Palette (`Ctrl+K`) & Keyboard Shortcuts:** Press `Ctrl+K` to jump to any page, switch profiles, change polling rate / LOD / LED effects, apply presets, or switch themes. Also supports `Ctrl+S` (Apply), `Ctrl+B` (collapse sidebar), `1–7` (tabs), and `Esc` (dismiss).
+- **One-Screen Quick Tune:** Change DPI stages (`S1–S6`), nudge active DPI inline (`− / +`), switch polling rate (`125 / 250 / 500 / 1000 Hz`), toggle lift-off distance (`1 mm / 2 mm`), pick top LED effects, and monitor live battery from the topbar pill without leaving Overview.
 
 ## Features
 
@@ -49,7 +57,7 @@ cargo test
 cargo build --release
 ```
 
-The standalone executable is generated at `target\release\sentinel-control.exe` (~1.8 MB).
+The standalone executable is generated at `target\release\sentinel-control.exe` (~1.9 MB, with embedded multi-size Windows icon).
 
 ## Safety & Local Storage
 

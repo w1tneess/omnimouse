@@ -30,6 +30,8 @@ static UI_HTML: &str = include_str!("../ui/index.html");
 static UI_CSS: &str = include_str!("../ui/styles.css");
 static UI_JS: &str = include_str!("../ui/app.js");
 static UI_FONT_DM_SANS: &[u8] = include_bytes!("../ui/fonts/DMSans-Variable.ttf");
+static UI_LOGO_SVG: &[u8] = include_bytes!("../ui/logo.svg");
+static APP_ICON_RGBA: &[u8] = include_bytes!("../assets/icon-64.rgba");
 
 enum UserEvent {
     Ipc(String),
@@ -62,46 +64,7 @@ enum IpcMessage {
 }
 
 fn build_app_icon() -> Option<Icon> {
-    let size = 64usize;
-    let mut rgba = vec![0u8; size * size * 4];
-    for y in 0..size {
-        for x in 0..size {
-            let nx = (x as f32 / (size - 1) as f32) * 2.0 - 1.0;
-            let ny = (y as f32 / (size - 1) as f32) * 2.0 - 1.0;
-            let idx = (y * size + x) * 4;
-            let corner = nx.abs().max(ny.abs());
-            if corner <= 0.94 {
-                rgba[idx] = 0x10;
-                rgba[idx + 1] = 0x13;
-                rgba[idx + 2] = 0x17;
-                rgba[idx + 3] = 0xFF;
-                let mx = nx / 0.44;
-                let my = ny / 0.68;
-                let d = mx * mx + my * my;
-                if d <= 1.0 {
-                    rgba[idx] = 0x1C;
-                    rgba[idx + 1] = 0x20;
-                    rgba[idx + 2] = 0x27;
-                    if d >= 0.78 {
-                        rgba[idx] = 0x5D;
-                        rgba[idx + 1] = 0xDE;
-                        rgba[idx + 2] = 0x89;
-                    }
-                    if nx.abs() < 0.09 && ny > -0.46 && ny < -0.10 {
-                        rgba[idx] = 0x5D;
-                        rgba[idx + 1] = 0xDE;
-                        rgba[idx + 2] = 0x89;
-                    }
-                    if nx.abs() < 0.025 && ny < 0.0 && ny > -0.68 {
-                        rgba[idx] = 0x0B;
-                        rgba[idx + 1] = 0x0D;
-                        rgba[idx + 2] = 0x0F;
-                    }
-                }
-            }
-        }
-    }
-    Icon::from_rgba(rgba, size as u32, size as u32).ok()
+    Icon::from_rgba(APP_ICON_RGBA.to_vec(), 64, 64).ok()
 }
 
 fn enable_dark_titlebar(hwnd: isize) {
@@ -129,6 +92,7 @@ fn serve_asset(path: &str) -> Response<Cow<'static, [u8]>> {
         "/styles.css" => (StatusCode::OK, "text/css; charset=utf-8", Cow::Borrowed(UI_CSS.as_bytes())),
         "/app.js" => (StatusCode::OK, "application/javascript; charset=utf-8", Cow::Borrowed(UI_JS.as_bytes())),
         "/fonts/DMSans-Variable.ttf" => (StatusCode::OK, "font/ttf", Cow::Borrowed(UI_FONT_DM_SANS)),
+        "/logo.svg" => (StatusCode::OK, "image/svg+xml", Cow::Borrowed(UI_LOGO_SVG)),
         _ => (StatusCode::NOT_FOUND, "text/plain", Cow::Borrowed(b"Not found")),
     };
     Response::builder()

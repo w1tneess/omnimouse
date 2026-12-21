@@ -2,6 +2,18 @@
 
 All notable changes to Sentinel Control are documented in this file.
 
+## [0.3.0] - 2026-12-21
+
+### Added
+- **Bespoke Sentinel Control logo & native Windows icon:** Designed a custom vector emblem (`assets/logo.svg`, `logo-512.png`, `logo-256.png`, and multi-size `assets/sentinel.ico` 16–256 px) depicting twin sculpted wing-paddles cradling a glowing emerald optical wheel/diamond core. Embedded natively into `sentinel-control.exe` via `build.rs` + `rc.exe` and rendered in the sidebar, Command Palette, and `README.md`.
+- **Command Palette (`Ctrl+K`) & keyboard shortcuts:** Instant search & execution for navigation, profiles, polling rate, LOD, all 10 LED modes, presets, themes, and hardware actions (`Ctrl+S` Apply, `Ctrl+B` collapse sidebar, `1–7` switch tabs, `Esc` close).
+- **Overview Quick Tune dock:** Inline `− / +` DPI stepper on the sticky hero mouse stage, polling rate segmented bar (`125–1000 Hz`), `1 mm / 2 mm` LOD toggle, top 6 LED quick chips, and always-visible live battery pill in the topbar.
+- **Interactive pin hover tooltips:** Hovering any button pin (`1–6`) on the Overview mouse stage displays its live assignment pill.
+
+### Fixed
+- Locked hero stage with `isolation: isolate` and sticky positioning so the sculpted mouse and DPI stepper stay centered above the fold.
+- Removed stray backticks in the Overview subtitle.
+
 ## [0.2.0] - 2026-12-21
 
 ### Changed

@@ -1,6 +1,6 @@
 [package]
 name = "sentinel-control"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "Native Rust Windows control panel for Cosmic Byte Sentinel (M019 / PMW3325) and universal Windows mouse tuning"
 license = "AGPL-3.0-or-later"
