@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en" data-theme="emerald">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sentinel Control</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="ascii-field" aria-hidden="true"></canvas>
+
+  <div class="shell" id="shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Navigation">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="3" width="12" height="18" rx="6" />
+            <line x1="12" y1="7" x2="12" y2="11" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Sentinel Control</span>
+          <span class="brand-sub">v0.2.0 · OpenMouse</span>
+        </div>
+        <button class="icon-btn sidebar-toggle" id="sidebar-toggle" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+          </svg>
+        </button>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="nav-item is-active" data-page="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-page="dpi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21"/><line x1="3" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21" y2="12"/></svg>
+          <span>DPI stages</span>
+        </button>
+        <button class="nav-item" data-page="lighting">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+          <span>LED lighting</span>
+        </button>
+        <button class="nav-item" data-page="performance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 20 9 4 6 12 2 12"/></svg>
+          <span>Performance</span>
+        </button>
+        <button class="nav-item" data-page="buttons">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="6"/><line x1="12" y1="3" x2="12" y2="10"/><line x1="6" y1="10" x2="18" y2="10"/></svg>
+          <span>Buttons</span>
+        </button>
+        <button class="nav-item" data-page="macros">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><polyline points="7 10 10 12.5 7 15"/><line x1="12.5" y1="15" x2="16.5" y2="15"/></svg>
+          <span>Macros</span>
+        </button>
+        <button class="nav-item" data-page="system">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="var(--ink-0)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2.2" fill="var(--ink-0)"/></svg>
+          <span>Windows & HID</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="theme-dots" id="theme-dots" aria-label="Accent theme"></div>
+
+        <div class="device-chip" id="sidebar-device-chip">
+          <div class="device-chip-top">
+            <span class="status-dot" id="sb-dot"></span>
+            <span class="device-chip-link" id="sb-link">Scanning…</span>
+            <span class="battery-inline" id="sb-batt-wrap">
+              <svg class="batt-svg" viewBox="0 0 24 14" width="20" height="11" aria-hidden="true">
+                <rect x="1" y="1" width="19" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.55"/>
+                <rect x="21" y="4.5" width="2" height="5" rx="1" fill="currentColor" opacity="0.45"/>
+                <rect id="sb-batt-fill" x="3.2" y="3.2" width="12" height="7.6" rx="1.4" fill="currentColor"/>
+              </svg>
+              <span class="mono" id="sb-batt">–</span>
+            </span>
+          </div>
+          <div class="device-chip-meta mono" id="sb-meta">248A:5B2F · Waiting</div>
+        </div>
+
+        <button class="om-btn is-sm is-full" id="btn-rescan">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+          <span>Rescan devices</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main column -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="crumb">Cosmic Byte Sentinel <span class="sep">/</span> <span id="crumb-page">Overview</span></div>
+          <div class="title-row">
+            <h1 id="device-title">Cosmic Byte Sentinel</h1>
+            <span class="badge is-accent mono" id="badge-model">M019 · PMW3325</span>
+            <span class="badge is-warn hidden" id="badge-sleep">Sleeping</span>
+            <span class="badge is-bad hidden" id="badge-offline">Offline</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="select-wrap">
+            <select id="profile-select" class="om-select" aria-label="Active profile"></select>
+            <svg class="select-caret" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <label class="switch-inline" title="Automatically write changes to the mouse">
+            <button type="button" class="switch" id="auto-apply-toggle" role="switch" aria-checked="false"></button>
+            <span>Auto-apply</span>
+          </label>
+          <button class="om-btn is-primary" id="btn-apply-all">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span id="btn-apply-label">Apply to mouse</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content" id="content">
+        <!-- Page: Overview -->
+        <section class="page is-active" data-page="overview">
+          <div class="hero-grid">
+            <div class="device-stage" id="overview-stage">
+              <div class="stage-glow" id="overview-glow"></div>
+              <div class="stage-header">
+                <span class="stage-conn"><span class="status-dot" id="hero-dot"></span><span id="hero-conn-text">2.4 GHz wireless</span></span>
+                <span class="mono stage-id" id="hero-vidpid">248A:5B2F</span>
+              </div>
+              <div class="mouse-mount" id="overview-mouse-mount"></div>
+              <div class="stage-footer">
+                <span class="stage-dpi mono" id="overview-dpi-readout">2000 DPI</span>
+                <span class="stage-hint">Click any button to remap · live RGB preview</span>
+              </div>
+            </div>
+
+            <div class="workspace">
+              <div class="figure-grid">
+                <div class="panel figure-tile">
+                  <div class="fig-label">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+                    <span>Battery</span>
+                  </div>
+                  <div class="fig-value"><span id="fig-batt">–</span><span class="fig-unit">%</span></div>
+                  <div class="fig-meta" id="fig-batt-meta">Reading device…</div>
+                </div>
+
+                <div class="panel figure-tile">
+                  <div class="fig-label">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span>Active DPI</span>
+                  </div>
+                  <div class="fig-value"><span id="fig-dpi">2000</span><span class="fig-unit">DPI</span></div>
+                  <div class="fig-meta" id="fig-dpi-meta">Stage 3 of 3</div>
+                </div>
+
+                <div class="panel figure-tile">
+                  <div class="fig-label">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 20 9 4 6 12 2 12"/></svg>
+                    <span>Polling rate</span>
+                  </div>
+                  <div class="fig-value"><span id="fig-poll">1000</span><span class="fig-unit">Hz</span></div>
+                  <div class="fig-meta" id="fig-poll-meta">Profile target</div>
+                </div>
+
+                <div class="panel figure-tile">
+                  <div class="fig-label">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2"/></svg>
+                    <span>LED mode</span>
+                  </div>
+                  <div class="fig-value fig-text" id="fig-led">Breathing</div>
+                  <div class="fig-meta" id="fig-led-meta">100% brightness</div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2>DPI stages</h2>
+                    <p>Switch active stage directly or jump to full calibration</p>
+                  </div>
+                  <button class="om-btn is-sm is-ghost" data-goto="dpi">Edit stages</button>
+                </div>
+                <div class="dpi-chip-row" id="overview-dpi-chips"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2>Quick presets</h2>
+                    <p>One-click tuning profiles for power, desk work, and low-latency play</p>
+                  </div>
+                </div>
+                <div class="preset-grid" id="preset-grid">
+                  <button class="preset-tile" data-preset="power">
+                    <span class="preset-name">Power save</span>
+                    <span class="preset-meta">125 Hz · 12 ms · LED off</span>
+                  </button>
+                  <button class="preset-tile" data-preset="office">
+                    <span class="preset-name">Office</span>
+                    <span class="preset-meta">250 Hz · 8 ms · 50% steady</span>
+                  </button>
+                  <button class="preset-tile" data-preset="gaming">
+                    <span class="preset-name">Gaming</span>
+                    <span class="preset-meta">1000 Hz · 2 ms · 1 mm LOD</span>
+                  </button>
+                  <button class="preset-tile" data-preset="esports">
+                    <span class="preset-name">Esports</span>
+                    <span class="preset-meta">1000 Hz · 0 ms · LED off</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2>Hardware summary & profiles</h2>
+                    <p>Manage saved profiles or import your official Sentinel .psf config</p>
+                  </div>
+                  <div class="btn-row">
+                    <button class="om-btn is-sm" id="btn-query-status">Refresh status</button>
+                    <button class="om-btn is-sm" id="btn-ping">Wake mouse</button>
+                  </div>
+                </div>
+                <div class="summary-chips" id="overview-summary-chips"></div>
+                <div class="divider"></div>
+                <div class="btn-row wrap" id="profile-actions">
+                  <input type="text" class="om-input" id="profile-rename-input" placeholder="Profile name" maxlength="24" />
+                  <button class="om-btn is-sm" id="btn-rename-profile">Rename</button>
+                  <button class="om-btn is-sm" id="btn-import-psf">Import Sentinel .psf</button>
+                  <button class="om-btn is-sm is-ghost" id="btn-reset-profile">Reset defaults</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page: DPI -->
+        <section class="page" data-page="dpi">
+          <div class="panel is-lit">
+            <div class="panel-head">
+              <div>
+                <h2>DPI stages · PixArt PMW3325</h2>
+                <p>Exact 59-step hardware ladder from 200 to 10,000 DPI. Physical DPI button presses sync live.</p>
+              </div>
+              <div class="btn-row">
+                <button class="om-btn is-sm" data-dpi-preset="fps">FPS classic</button>
+                <button class="om-btn is-sm" data-dpi-preset="balanced">Balanced</button>
+                <button class="om-btn is-sm" data-dpi-preset="high">High sens</button>
+                <button class="om-btn is-sm is-primary" id="btn-apply-dpi">Apply DPI</button>
+              </div>
+            </div>
+            <div class="dpi-list" id="dpi-list"></div>
+          </div>
+        </section>
+
+        <!-- Page: Lighting -->
+        <section class="page" data-page="lighting">
+          <div class="two-col-asymmetric">
+            <div class="device-stage is-tall">
+              <div class="stage-glow" id="light-glow"></div>
+              <div class="stage-header">
+                <span class="stage-conn" id="light-stage-mode">Breathing</span>
+                <span class="mono stage-id" id="light-stage-meta">100% · Medium</span>
+              </div>
+              <div class="mouse-mount" id="light-mouse-mount"></div>
+              <div class="lightbar-preview" id="lightbar-preview" aria-label="RGB lightbar preview"></div>
+            </div>
+
+            <div class="stack">
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2>Lighting mode</h2>
+                    <p id="led-mode-desc">Smoothly cycles and pulses through 1–7 custom colors</p>
+                  </div>
+                  <button class="om-btn is-sm is-primary" id="btn-apply-lighting">Apply LED</button>
+                </div>
+                <div class="mode-grid" id="led-mode-grid"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2>Parameters & colors</h2>
+                    <p>Brightness, animation speed, direction, and custom palette</p>
+                  </div>
+                </div>
+
+                <div class="setting-row" id="row-brightness">
+                  <div class="setting-meta">
+                    <span class="setting-title">Brightness</span>
+                    <span class="setting-desc">Hardware LED intensity level</span>
+                  </div>
+                  <div class="segmented" id="seg-brightness"></div>
+                </div>
+
+                <div class="setting-row" id="row-speed">
+                  <div class="setting-meta">
+                    <span class="setting-title">Speed</span>
+                    <span class="setting-desc">Effect transition rate</span>
+                  </div>
+                  <div class="segmented" id="seg-speed"></div>
+                </div>
+
+                <div class="setting-row" id="row-direction">
+                  <div class="setting-meta">
+                    <span class="setting-title">Direction</span>
+                    <span class="setting-desc">Flow direction for streaming mode</span>
+                  </div>
+                  <div class="segmented" id="seg-direction"></div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <span class="setting-title">Turn off LEDs while moving</span>
+                    <span class="setting-desc">Conserves wireless battery during active play</span>
+                  </div>
+                  <button type="button" class="switch" id="sw-move-led" role="switch" aria-checked="true"></button>
+                </div>
+
+                <div id="led-palette-section" class="palette-section"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page: Performance -->
+        <section class="page" data-page="performance">
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Sensor & click response</h2>
+                  <p>Polling rate, lift-off distance, and switch debounce</p>
+                </div>
+              </div>
+
+              <div class="setting-row is-stack">
+                <div class="setting-meta">
+                  <span class="setting-title">Polling rate</span>
+                  <span class="setting-desc">USB report interval (command 0x07)</span>
+                </div>
+                <div class="segmented is-wide" id="seg-polling"></div>
+              </div>
+
+              <div class="setting-row is-stack">
+                <div class="setting-meta">
+                  <span class="setting-title">Lift-off distance (LOD)</span>
+                  <span class="setting-desc">Tracking cutoff height (2-byte command 0x09)</span>
+                </div>
+                <div class="segmented" id="seg-lod"></div>
+              </div>
+
+              <div class="setting-row is-stack">
+                <div class="setting-head-inline">
+                  <div>
+                    <span class="setting-title">Button debounce time</span>
+                    <span class="setting-desc">Lower gives faster clicks; raise to prevent double-clicking</span>
+                  </div>
+                  <span class="mono readout-pill" id="debounce-readout">0 ms</span>
+                </div>
+                <input type="range" class="om-range" id="range-debounce" min="0" max="30" step="2" value="0" />
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Wireless power</h2>
+                  <p>Sleep timeout and wake behavior (commands 0x0B & 0x0C)</p>
+                </div>
+              </div>
+
+              <div class="setting-row is-stack">
+                <div class="setting-head-inline">
+                  <div>
+                    <span class="setting-title">Auto-sleep idle timeout</span>
+                    <span class="setting-desc">Minutes of inactivity before entering low-power sleep</span>
+                  </div>
+                  <span class="mono readout-pill" id="sleep-readout">3 min</span>
+                </div>
+                <input type="range" class="om-range" id="range-sleep" min="3" max="10" step="1" value="3" />
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-meta">
+                  <span class="setting-title">Turn off LEDs while moving</span>
+                  <span class="setting-desc">Extends 2.4 GHz battery runtime</span>
+                </div>
+                <button type="button" class="switch" id="sw-perf-move-led" role="switch" aria-checked="true"></button>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-meta">
+                  <span class="setting-title">Wake up mouse on movement</span>
+                  <span class="setting-desc">Automatically reconnect when lifted or moved</span>
+                </div>
+                <button type="button" class="switch" id="sw-motion-wake" role="switch" aria-checked="true"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Live polling rate analyzer</h2>
+                <p>Sweep your mouse rapidly inside the canvas below to measure actual report rate (works with any mouse)</p>
+              </div>
+              <button class="om-btn is-sm" id="btn-reset-tester">Reset stats</button>
+            </div>
+            <div class="figure-grid compact">
+              <div class="well-stat"><span class="fig-label">Current</span><strong class="mono" id="test-cur">0 Hz</strong></div>
+              <div class="well-stat"><span class="fig-label">Average</span><strong class="mono" id="test-avg">0 Hz</strong></div>
+              <div class="well-stat"><span class="fig-label">Peak</span><strong class="mono" id="test-peak">0 Hz</strong></div>
+              <div class="well-stat"><span class="fig-label">Events</span><strong class="mono" id="test-events">0</strong></div>
+            </div>
+            <div class="tester-pad" id="tester-pad">
+              <canvas id="polling-canvas"></canvas>
+              <span class="tester-overlay" id="tester-overlay">Move your cursor in circles here to measure polling rate</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page: Buttons -->
+        <section class="page" data-page="buttons">
+          <div class="two-col-asymmetric">
+            <div class="stack">
+              <div class="device-stage is-buttons">
+                <div class="stage-glow" id="btn-glow"></div>
+                <div class="stage-header">
+                  <span class="stage-conn">Click a button zone</span>
+                  <span class="mono stage-id" id="btn-stage-sel">Button 1</span>
+                </div>
+                <div class="mouse-mount" id="btn-mouse-mount"></div>
+              </div>
+              <div class="panel compact-pad" id="btn-list-panel"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 id="btn-editor-title">Button 1 · Left Button</h2>
+                  <p>Hardware remap via command 0x04 · Safety guard keeps at least one Left Click</p>
+                </div>
+              </div>
+              <div id="btn-action-groups" class="action-groups"></div>
+
+              <div class="divider"></div>
+              <div class="custom-bind-grid">
+                <div class="well-box">
+                  <h3>Custom fire key</h3>
+                  <div class="form-row">
+                    <label>Interval (ms) <input type="number" class="om-input mono" id="fire-interval" min="5" max="255" value="50" /></label>
+                    <label>Loop (0 = hold) <input type="number" class="om-input mono" id="fire-loop" min="0" max="255" value="0" /></label>
+                  </div>
+                  <button class="om-btn is-sm" id="btn-assign-fire">Assign fire key</button>
+                </div>
+
+                <div class="well-box">
+                  <h3>Bind macro slot</h3>
+                  <div class="form-row">
+                    <label>Slot
+                      <select class="om-select mono" id="bind-macro-slot"></select>
+                    </label>
+                    <label>Repeat <input type="number" class="om-input mono" id="bind-macro-repeat" min="1" max="255" value="1" /></label>
+                  </div>
+                  <button class="om-btn is-sm" id="btn-assign-macro">Assign macro</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page: Macros -->
+        <section class="page" data-page="macros">
+          <div class="two-col-asymmetric">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Macro slots (1–15)</h2>
+                  <p>Stored on-device via chunked command 0x0E</p>
+                </div>
+                <button class="om-btn is-sm is-primary" id="btn-new-macro">New macro</button>
+              </div>
+              <div class="macro-slots" id="macro-slots"></div>
+            </div>
+
+            <div class="panel" id="macro-editor-panel">
+              <div class="panel-head">
+                <div>
+                  <h2 id="macro-editor-title">Select a macro</h2>
+                  <p id="macro-editor-meta">Up to 125 events per slot, delay 0–4095 ms</p>
+                </div>
+                <button class="om-btn is-sm is-primary" id="btn-upload-macro" disabled>Upload to mouse</button>
+              </div>
+              <div id="macro-editor-body"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page: Windows & HID -->
+        <section class="page" data-page="system">
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Universal Windows mouse settings</h2>
+                  <p>Applies system-wide via Win32 — works with your Sentinel and any mouse</p>
+                </div>
+                <button class="om-btn is-sm is-ghost" id="btn-reload-win">Reload</button>
+              </div>
+
+              <div class="setting-row is-stack">
+                <div class="setting-head-inline">
+                  <span class="setting-title">Pointer speed</span>
+                  <span class="mono readout-pill" id="win-speed-readout">10 / 20</span>
+                </div>
+                <input type="range" class="om-range" id="win-speed" min="1" max="20" step="1" value="10" />
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-meta">
+                  <span class="setting-title">Enhance pointer precision</span>
+                  <span class="setting-desc">Windows mouse acceleration curve</span>
+                </div>
+                <button type="button" class="switch" id="win-accel" role="switch" aria-checked="false"></button>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-meta">
+                  <span class="setting-title">Swap primary buttons</span>
+                  <span class="setting-desc">Left-handed button layout</span>
+                </div>
+                <button type="button" class="switch" id="win-swap" role="switch" aria-checked="false"></button>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-meta">
+                  <span class="setting-title">Scroll one full page</span>
+                  <span class="setting-desc">Override line-based scrolling</span>
+                </div>
+                <button type="button" class="switch" id="win-page" role="switch" aria-checked="false"></button>
+              </div>
+
+              <div class="setting-row is-stack" id="win-lines-row">
+                <div class="setting-head-inline">
+                  <span class="setting-title">Scroll wheel lines</span>
+                  <span class="mono readout-pill" id="win-lines-readout">3 lines</span>
+                </div>
+                <input type="range" class="om-range" id="win-lines" min="1" max="100" step="1" value="3" />
+              </div>
+
+              <div class="setting-row is-stack">
+                <div class="setting-head-inline">
+                  <span class="setting-title">Double-click speed</span>
+                  <span class="mono readout-pill" id="win-dbl-readout">500 ms</span>
+                </div>
+                <input type="range" class="om-range" id="win-dbl" min="200" max="900" step="10" value="500" />
+              </div>
+
+              <div class="btn-row wrap top-gap">
+                <button class="om-btn is-primary" id="btn-apply-win">Apply Windows settings</button>
+                <button class="om-btn" id="btn-dbl-test">Double-click test pad</button>
+              </div>
+            </div>
+
+            <div class="stack">
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2>Appearance</h2>
+                    <p>Choose an accent theme for Sentinel Control</p>
+                  </div>
+                </div>
+                <div class="theme-gallery" id="theme-gallery"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2>Detected HID interfaces</h2>
+                    <p>Sentinel receiver/wired interfaces and other connected mice</p>
+                  </div>
+                  <button class="om-btn is-sm" id="btn-sys-rescan">Rescan</button>
+                </div>
+                <div class="hid-list" id="hid-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Raw HID packet inspector</h2>
+                <p>Live 33-byte Feature Report 0x0C frames exchanged with your mouse</p>
+              </div>
+              <div class="btn-row">
+                <button class="om-btn is-sm" id="btn-log-status">Query status (0x20)</button>
+                <button class="om-btn is-sm" id="btn-log-ping">Wake / ping (0x0F)</button>
+                <button class="om-btn is-sm is-ghost" id="btn-log-clear">Clear</button>
+              </div>
+            </div>
+            <div class="packet-log mono" id="packet-log"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Floating pending changes bar -->
+      <div class="pending-bar hidden" id="pending-bar" role="status">
+        <span class="pending-dot"></span>
+        <span id="pending-text">Unsaved changes ready to apply</span>
+        <div class="btn-row">
+          <button class="om-btn is-sm is-ghost" id="btn-pending-discard">Discard</button>
+          <button class="om-btn is-sm is-primary" id="btn-pending-apply">Apply to mouse</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast stack -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

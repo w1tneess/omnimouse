@@ -2,6 +2,15 @@
 
 All notable changes to Sentinel Control are documented in this file.
 
+## [0.2.0] - 2026-12-21
+
+### Changed
+- **Complete UI overhaul:** Replaced the `eframe`/`egui` frontend with a pure-Rust `wry` + `tao` desktop shell (WebView2, zero Node/npm build step), shrinking the standalone binary from `5.23 MB` to **`1.80 MB`** and idle RAM from `~78 MB` to **`~26 MB`**.
+- **OpenMouse Desktop aesthetic:** Self-hosted `DM Sans` variable typography (SIL OFL 1.1), layered obsidian surfaces with specular sheen and ambient phosphor ASCII field, native Windows 11 dark titlebar (`DWMWA_USE_IMMERSIVE_DARK_MODE`), 6 switchable themes, collapsible sidebar, crisp stroke-1.8 SVG icons, inset segmented controls, 36×20 pill switches, and floating pending-changes bar.
+- **Sculpted SVG Sentinel hero:** Multi-layer contoured gaming mouse silhouette with matte shell lighting, grooved scroll wheel with glowing DPI LED ring, honeycomb palm vent RGB diffuser bloom, curved rear lightbar arc, and live 60fps simulation across all 10 LED modes.
+- **Live Polling Rate Oscilloscope:** Upgraded to a DPR-aware `<canvas>` oscilloscope with gradient fill and 250/500/1000 Hz dashed reference lines.
+- **Overview DPI stage strip:** Direct clickable stage pills (`S1–S6`) with color swatches right on the Overview page.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added

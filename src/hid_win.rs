@@ -9,6 +9,7 @@ use crate::protocol::{
     PID_RECEIVER, PID_WIRED, REPORT_ID, REPORT_LEN, VENDOR_ID, USAGE_PAGE_VENDOR, USAGE_VENDOR,
 };
 use crate::profile::MouseProfile;
+use serde::Serialize;
 use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -35,7 +36,7 @@ use windows_sys::Win32::Storage::FileSystem::{
 const GENERIC_READ: u32 = 0x8000_0000;
 const GENERIC_WRITE: u32 = 0x4000_0000;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct HidCollectionInfo {
     pub path: String,
     pub vid: u16,
@@ -50,7 +51,7 @@ pub struct HidCollectionInfo {
     pub role: &'static str,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct PacketLogEntry {
     pub timestamp: String,
     pub direction: &'static str, // "TX" | "RX" | "ERR" | "INFO"
@@ -58,10 +59,12 @@ pub struct PacketLogEntry {
     pub hex: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub enum LinkMode {
     Disconnected,
+    #[serde(rename = "2.4 GHz Wireless")]
     WirelessReceiver,
+    #[serde(rename = "Wired USB")]
     WiredUsb,
 }
 
@@ -75,14 +78,16 @@ impl LinkMode {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct DeviceSnapshot {
     pub link_mode: LinkMode,
     pub active_path: Option<String>,
     pub status: Option<DeviceStatus>,
     pub collections: Vec<HidCollectionInfo>,
+    #[serde(skip)]
     pub last_event: Option<InputEvent>,
     pub last_error: Option<String>,
+    #[serde(skip)]
     pub last_updated: Option<Instant>,
 }
 

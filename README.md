@@ -2,7 +2,7 @@
 
 A lightweight, native Rust Windows control panel for the **Cosmic Byte Sentinel** (`M019` / PixArt `PMW3325`, `248A:5B2F` 2.4 GHz wireless receiver & `248A:5B2E` wired USB), plus universal Windows mouse controls that work with any mouse.
 
-Built as a clean, zero-bloat replacement for the legacy vendor configurator, with a dark instrument-style interface inspired by [OpenMouse Desktop](https://github.com/OpenMouse-Project/Desktop) and protocol cross-checks against [`@openmouse/protocol/kmart`](https://github.com/OpenMouse-Project/mouse-protocol).
+Built on a **pure-Rust `wry` + `tao` desktop shell** (~1.8 MB single `.exe`, ~26 MB RAM, zero Node.js/npm/Electron) with a dark instrument-style interface inspired by [OpenMouse Desktop](https://github.com/OpenMouse-Project/Desktop), self-hosted **DM Sans** typography, an animated sculpted SVG mouse, and protocol cross-checks against [`@openmouse/protocol/kmart`](https://github.com/OpenMouse-Project/mouse-protocol).
 
 ![Sentinel Control Overview](docs/screenshot.png)
 
@@ -28,7 +28,7 @@ Built as a clean, zero-bloat replacement for the legacy vendor configurator, wit
   - Up to 15 hardware macro slots with up to 125 events each (keyboard keys, modifiers, mouse clicks, press/release pairs, delays `0–4095 ms`), uploaded via chunked `0x0E` feature reports.
 - **Windows & HID (Universal)**
   - System-wide Windows pointer speed (`1–20`), Enhance Pointer Precision, scroll wheel lines / one-page scrolling, double-click speed with a live test pad, and primary button swap — applies to any mouse.
-  - 5 accent themes (`Phosphor`, `Ice Cyan`, `Amber`, `Violet`, `Crimson`).
+  - 6 accent themes (`Emerald`, `Ice`, `Amber`, `Violet`, `Crimson`, `Mono`) with instant theme switching and ambient phosphor background motif.
   - Raw HID interface scanner and live 33-byte `0x0C` packet inspector (`TX` / `RX` / `ERR` hex log) with manual `Query Status (0x20)` and `Wake / Ping (0x0F)`.
 
 ## Supported Hardware
@@ -42,14 +42,14 @@ Universal Windows mouse controls and the Polling Rate Analyzer work with **any**
 
 ## Build & Run
 
-Requires Windows 10/11 and Rust (MSVC toolchain). No external runtime, Node.js, Electron, or WebView2 is required.
+Requires Windows 10/11 (WebView2 Runtime, built into Windows 11) and Rust (MSVC toolchain). Zero Node.js, npm, Vite, or Electron build steps are required — all HTML, CSS, JS, and fonts are embedded directly into the single executable.
 
 ```powershell
 cargo test
 cargo build --release
 ```
 
-The standalone executable is generated at `target\release\sentinel-control.exe` (~5.2 MB).
+The standalone executable is generated at `target\release\sentinel-control.exe` (~1.8 MB).
 
 ## Safety & Local Storage
 
