@@ -15,7 +15,8 @@ Sentinel Control is a single-binary pure-Rust Windows desktop application (`wry`
 | `src/profile.rs` | Profile/macro/theme JSON persistence (`%APPDATA%\sentinel-control\state.json`), presets, and UTF-16LE importer for official Sentinel `.psf` files (`%APPDATA%\GamingMouseData20230410B\config\`). |
 | `ui/index.html` | 7-page desktop layout (`Overview`, `DPI stages`, `LED lighting`, `Performance`, `Buttons`, `Macros`, `Windows & HID`), collapsible sidebar, topbar, floating pending-changes bar, and toast stack. |
 | `ui/styles.css` | OpenMouse-inspired obsidian design tokens, 6 themes, specular card sheen, inset wells, sliding segmented controls, 36×20 switches, accent-filled range sliders, reduced-motion guard, and hover-gated micro-interactions. |
-| `ui/app.js` | Sculpted SVG Cosmic Byte Sentinel mouse with live 60fps RGB simulation across all 10 hardware modes, ambient phosphor ASCII field canvas, Polling Rate oscilloscope canvas, and IPC state binding. |
+| `ui/mouse/sentinel-*.png` | Clean transparent cutout of the real Cosmic Byte Sentinel paired with separate honeycomb RGB and scroll-wheel DPI light-pipe masks (`133 KB` total, embedded via `include_bytes!`). |
+| `ui/app.js` | Real Sentinel photo stage with live 60fps mask-composited RGB simulation across all 10 hardware modes, interactive frosted-glass button pins (`1–6`), `Ctrl+K` Command Palette, ambient phosphor ASCII field canvas, Polling Rate oscilloscope canvas, and IPC state binding. |
 | `ui/fonts/DMSans-Variable.ttf` | Self-hosted DM Sans variable font (SIL OFL 1.1; license in `ui/fonts/DM-Sans-OFL.txt`). |
 
 ## Threading Model

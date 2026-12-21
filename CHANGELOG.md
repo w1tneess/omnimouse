@@ -2,6 +2,12 @@
 
 All notable changes to Sentinel Control are documented in this file.
 
+## [0.3.1] - 2026-12-21
+
+### Changed
+- **Real Cosmic Byte Sentinel product cutout:** Replaced the stylized SVG mouse with a clean, edge-defringed top-down cutout of the real Cosmic Byte Sentinel (`ui/mouse/sentinel-base.png`, `sentinel-rgb-mask.png`, `sentinel-wheel-mask.png` — 133 KB total embedded into the executable).
+- **Live mask-composited RGB & DPI wheel glow:** CSS `mask-image` + `mix-blend-mode: screen` animates the real honeycomb diffuser matrix at 60fps across all 10 hardware LED modes and tints the physical scroll-wheel light pipes to your active DPI stage color, paired with frosted-glass interactive button pins (`1–6`).
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

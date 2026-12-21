@@ -31,6 +31,9 @@ static UI_CSS: &str = include_str!("../ui/styles.css");
 static UI_JS: &str = include_str!("../ui/app.js");
 static UI_FONT_DM_SANS: &[u8] = include_bytes!("../ui/fonts/DMSans-Variable.ttf");
 static UI_LOGO_SVG: &[u8] = include_bytes!("../ui/logo.svg");
+static UI_MOUSE_BASE: &[u8] = include_bytes!("../ui/mouse/sentinel-base.png");
+static UI_MOUSE_RGB_MASK: &[u8] = include_bytes!("../ui/mouse/sentinel-rgb-mask.png");
+static UI_MOUSE_WHEEL_MASK: &[u8] = include_bytes!("../ui/mouse/sentinel-wheel-mask.png");
 static APP_ICON_RGBA: &[u8] = include_bytes!("../assets/icon-64.rgba");
 
 enum UserEvent {
@@ -93,6 +96,9 @@ fn serve_asset(path: &str) -> Response<Cow<'static, [u8]>> {
         "/app.js" => (StatusCode::OK, "application/javascript; charset=utf-8", Cow::Borrowed(UI_JS.as_bytes())),
         "/fonts/DMSans-Variable.ttf" => (StatusCode::OK, "font/ttf", Cow::Borrowed(UI_FONT_DM_SANS)),
         "/logo.svg" => (StatusCode::OK, "image/svg+xml", Cow::Borrowed(UI_LOGO_SVG)),
+        "/mouse/sentinel-base.png" => (StatusCode::OK, "image/png", Cow::Borrowed(UI_MOUSE_BASE)),
+        "/mouse/sentinel-rgb-mask.png" => (StatusCode::OK, "image/png", Cow::Borrowed(UI_MOUSE_RGB_MASK)),
+        "/mouse/sentinel-wheel-mask.png" => (StatusCode::OK, "image/png", Cow::Borrowed(UI_MOUSE_WHEEL_MASK)),
         _ => (StatusCode::NOT_FOUND, "text/plain", Cow::Borrowed(b"Not found")),
     };
     Response::builder()

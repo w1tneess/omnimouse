@@ -129,129 +129,25 @@ function applyTheme(id) {
   renderThemeSelectors();
 }
 
-/* Sculpted SVG Cosmic Byte Sentinel Mouse */
-function createMouseSvg(prefix) {
+/* Real Cosmic Byte Sentinel product photo with live animated RGB & DPI wheel masks */
+function createMouseSvg(prefix, showPins = true) {
+  const pins = showPins ? `
+    <button type="button" class="sentinel-pin" data-btn="0" style="left:26%;top:17%" title="Left button">1</button>
+    <button type="button" class="sentinel-pin" data-btn="1" style="left:74%;top:17%" title="Right button">2</button>
+    <button type="button" class="sentinel-pin" data-btn="2" style="left:50%;top:7%"  title="Middle button">3</button>
+    <button type="button" class="sentinel-pin" data-btn="3" style="left:-7%;top:35%" title="Forward">4</button>
+    <button type="button" class="sentinel-pin" data-btn="4" style="left:-7%;top:51%" title="Backward">5</button>
+    <button type="button" class="sentinel-pin" data-btn="5" style="left:50%;top:36%" title="DPI loop">6</button>
+  ` : "";
   return `
-  <svg class="sentinel-svg" viewBox="0 0 260 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cosmic Byte Sentinel mouse">
-    <defs>
-      <linearGradient id="${prefix}-shell" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#2a2f37"/>
-        <stop offset="35%" stop-color="#191c22"/>
-        <stop offset="78%" stop-color="#101216"/>
-        <stop offset="100%" stop-color="#1b1f25"/>
-      </linearGradient>
-      <linearGradient id="${prefix}-btn" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#313741"/>
-        <stop offset="55%" stop-color="#1c2026"/>
-        <stop offset="100%" stop-color="#14171c"/>
-      </linearGradient>
-      <linearGradient id="${prefix}-rim" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/>
-        <stop offset="45%" stop-color="rgba(255,255,255,0.04)"/>
-        <stop offset="100%" stop-color="rgba(255,255,255,0.12)"/>
-      </linearGradient>
-      <radialGradient id="${prefix}-core-glow" cx="50%" cy="62%" r="45%">
-        <stop offset="0%" class="${prefix}-led-mid" stop-color="#5dde89" stop-opacity="0.72"/>
-        <stop offset="65%" class="${prefix}-led-bot" stop-color="#5dde89" stop-opacity="0.18"/>
-        <stop offset="100%" stop-color="#000" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="${prefix}-arc-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" class="${prefix}-led-0" stop-color="#ff5b7f"/>
-        <stop offset="50%" class="${prefix}-led-1" stop-color="#5dde89"/>
-        <stop offset="100%" class="${prefix}-led-2" stop-color="#67d8ff"/>
-      </linearGradient>
-      <filter id="${prefix}-bloom" filterUnits="userSpaceOnUse" x="0" y="0" width="260" height="360">
-        <feGaussianBlur stdDeviation="5.5" result="b"/>
-        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter>
-    </defs>
-
-    <!-- Contact shadow -->
-    <ellipse cx="130" cy="316" rx="72" ry="18" fill="rgba(0,0,0,0.62)"/>
-
-    <!-- Side buttons (Forward = 3, Backward = 4) -->
-    <g class="svg-btn-zone" data-btn="3">
-      <path class="zone-hit" d="M58 140 C51 140 49 145 49 152 L49 180 C49 186 52 190 58 190 Z" fill="#232830" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
-    </g>
-    <g class="svg-btn-zone" data-btn="4">
-      <path class="zone-hit" d="M58 197 C51 197 49 201 49 208 L49 235 C49 241 52 245 58 245 Z" fill="#232830" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
-    </g>
-
-    <!-- Sculpted outer body silhouette -->
-    <path d="M130 28 C178 28 202 68 203 128 C204 176 210 212 204 260 C197 308 168 330 130 330 C92 330 63 308 56 260 C50 212 56 176 57 128 C58 68 82 28 130 28 Z"
-          fill="url(#${prefix}-shell)" stroke="url(#${prefix}-rim)" stroke-width="1.4"/>
-
-    <!-- Subtle internal palm RGB diffuser glow -->
-    <ellipse cx="130" cy="236" rx="54" ry="62" fill="url(#${prefix}-core-glow)"/>
-
-    <!-- Left Click paddle (0) -->
-    <g class="svg-btn-zone" data-btn="0">
-      <path class="zone-hit" d="M126 32 C84 32 62 69 61 124 C60 138 61 146 66 150 C87 154 108 156 126 156 L126 124 L117 124 C114 124 113 122 113 118 L113 78 C113 73 115 70 120 70 L126 70 Z"
-            fill="url(#${prefix}-btn)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
-    </g>
-
-    <!-- Right Click paddle (1) -->
-    <g class="svg-btn-zone" data-btn="1">
-      <path class="zone-hit" d="M134 32 C176 32 198 69 199 124 C200 138 199 146 194 150 C173 154 152 156 134 156 L134 124 L143 124 C146 124 147 122 147 118 L147 78 C147 73 145 70 140 70 L134 70 Z"
-            fill="url(#${prefix}-btn)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
-    </g>
-
-    <!-- Recessed center well -->
-    <rect x="115" y="66" width="30" height="88" rx="14" fill="#090a0c" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
-
-    <!-- Scroll wheel / Middle Click (2) -->
-    <g class="svg-btn-zone" data-btn="2">
-      <rect class="zone-hit" x="120" y="72" width="20" height="52" rx="9" fill="#1e2228" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
-      <rect class="${prefix}-dpi-ring" x="121.5" y="74" width="17" height="48" rx="8" fill="none" stroke="#5dde89" stroke-width="2" opacity="0.9" filter="url(#${prefix}-bloom)"/>
-      <g stroke="#0c0e11" stroke-width="1.6" stroke-linecap="round">
-        <line x1="125" y1="84" x2="135" y2="84"/>
-        <line x1="125" y1="91" x2="135" y2="91"/>
-        <line x1="125" y1="98" x2="135" y2="98"/>
-        <line x1="125" y1="105" x2="135" y2="105"/>
-        <line x1="125" y1="112" x2="135" y2="112"/>
-      </g>
-    </g>
-
-    <!-- DPI Loop button (5) -->
-    <g class="svg-btn-zone" data-btn="5">
-      <rect class="zone-hit" x="122" y="131" width="16" height="19" rx="5" fill="#252a32" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
-    </g>
-
-    <!-- Subtle body seam -->
-    <path d="M62 156 Q130 172 198 156" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="1.6"/>
-    <path d="M62 157.5 Q130 173.5 198 157.5" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="0.9"/>
-
-    <!-- Honeycomb palm perforations -->
-    <g fill="#0b0d10" stroke="rgba(255,255,255,0.06)" stroke-width="0.7">
-      <circle cx="110" cy="204" r="5"/><circle cx="130" cy="204" r="5"/><circle cx="150" cy="204" r="5"/>
-      <circle cx="100" cy="221" r="5"/><circle cx="120" cy="221" r="5"/><circle cx="140" cy="221" r="5"/><circle cx="160" cy="221" r="5"/>
-      <circle cx="110" cy="238" r="5"/><circle cx="130" cy="238" r="5"/><circle cx="150" cy="238" r="5"/>
-      <circle cx="120" cy="255" r="5"/><circle cx="140" cy="255" r="5"/>
-    </g>
-
-    <!-- Glowing Sentinel emblem ring -->
-    <circle class="${prefix}-crest" cx="130" cy="238" r="14" fill="none" stroke="#5dde89" stroke-width="2" filter="url(#${prefix}-bloom)"/>
-    <text class="${prefix}-crest-txt" x="130" y="242.5" text-anchor="middle" fill="#5dde89" font-size="12" font-weight="700" font-family="DM Sans, sans-serif">S</text>
-
-    <!-- Rear curved RGB lightbar diffuser -->
-    <path class="${prefix}-lightbar" d="M74 282 C90 318 170 318 186 282" fill="none" stroke="url(#${prefix}-arc-grad)" stroke-width="4.2" stroke-linecap="round" filter="url(#${prefix}-bloom)"/>
-
-    <!-- Clean numbered callout pins -->
-    <g class="svg-callout">
-      <circle cx="92" cy="96" r="9" fill="#181b20" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-      <text x="92" y="99.5" text-anchor="middle" fill="#eef0f2" font-size="9.5" font-weight="600">1</text>
-      <circle cx="168" cy="96" r="9" fill="#181b20" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-      <text x="168" y="99.5" text-anchor="middle" fill="#eef0f2" font-size="9.5" font-weight="600">2</text>
-      <circle cx="130" cy="52" r="9" fill="#181b20" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-      <text x="130" y="55.5" text-anchor="middle" fill="#eef0f2" font-size="9.5" font-weight="600">3</text>
-      <circle cx="32" cy="165" r="9" fill="#181b20" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-      <text x="32" y="168.5" text-anchor="middle" fill="#eef0f2" font-size="9.5" font-weight="600">4</text>
-      <circle cx="32" cy="221" r="9" fill="#181b20" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-      <text x="32" y="224.5" text-anchor="middle" fill="#eef0f2" font-size="9.5" font-weight="600">5</text>
-      <circle cx="162" cy="141" r="9" fill="#181b20" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-      <text x="162" y="144.5" text-anchor="middle" fill="#eef0f2" font-size="9.5" font-weight="600">6</text>
-    </g>
-  </svg>`;
+  <div class="sentinel-photo-stage" data-prefix="${prefix}">
+    <div class="sentinel-photo-shadow" aria-hidden="true"></div>
+    <img class="sentinel-photo-base" src="./mouse/sentinel-base.png" alt="Cosmic Byte Sentinel wireless gaming mouse" draggable="false" />
+    <div class="sentinel-rgb-bloom ${prefix}-rgb-bloom" aria-hidden="true"></div>
+    <div class="sentinel-rgb-layer ${prefix}-rgb-layer" aria-hidden="true"></div>
+    <div class="sentinel-wheel-layer ${prefix}-wheel-layer" aria-hidden="true"></div>
+    ${pins}
+  </div>`;
 }
 
 function sampleLed(cfg, timeSec, zone) {
@@ -344,36 +240,35 @@ function initAsciiField() {
   draw(0);
 }
 
-/* Animate all mounted mouse SVGs + lightbar */
+/* Animate all mounted real Sentinel photos + honeycomb RGB & DPI wheel masks */
 function animateLeds(now) {
   const prof = activeProfile();
   if (prof) {
     const t = now * 0.001;
-    const c0 = sampleLed(prof.lighting, t, 0.05);
-    const c1 = sampleLed(prof.lighting, t, 0.5);
-    const c2 = sampleLed(prof.lighting, t, 0.95);
-    const dpiRgb = prof.dpi.stages[prof.dpi.active_stage]?.color || [93, 222, 137];
     const isOff = prof.lighting.mode === "Off";
+    const stops = [];
+    for (let i = 0; i <= 5; i++) {
+      stops.push(`${rgbCss(sampleLed(prof.lighting, t, i / 5))} ${Math.round((i / 5) * 100)}%`);
+    }
+    const cMid = sampleLed(prof.lighting, t, 0.5);
+    const dpiRgb = prof.dpi.stages[prof.dpi.active_stage]?.color || [93, 222, 137];
+    const grad = isOff
+      ? "none"
+      : `linear-gradient(125deg, ${stops.join(",")})`;
+    const wheelCss = rgbCss(dpiRgb);
 
     ["ov", "lt", "bt"].forEach((p) => {
-      document.querySelectorAll(`.${p}-led-0`).forEach((el) => el.setAttribute("stop-color", rgbCss(c0)));
-      document.querySelectorAll(`.${p}-led-1`).forEach((el) => el.setAttribute("stop-color", rgbCss(c1)));
-      document.querySelectorAll(`.${p}-led-2`).forEach((el) => el.setAttribute("stop-color", rgbCss(c2)));
-      document.querySelectorAll(`.${p}-led-mid`).forEach((el) => el.setAttribute("stop-color", rgbCss(c1)));
-      document.querySelectorAll(`.${p}-led-bot`).forEach((el) => el.setAttribute("stop-color", rgbCss(c2)));
-      document.querySelectorAll(`.${p}-dpi-ring`).forEach((el) => el.setAttribute("stroke", rgbCss(dpiRgb)));
-      document.querySelectorAll(`.${p}-crest`).forEach((el) => {
-        el.setAttribute("stroke", isOff ? "#363b44" : rgbCss(c1));
+      document.querySelectorAll(`.${p}-rgb-layer, .${p}-rgb-bloom`).forEach((el) => {
+        el.style.background = grad;
+        el.style.opacity = isOff ? "0" : (el.classList.contains("sentinel-rgb-bloom") ? "0.75" : "1");
       });
-      document.querySelectorAll(`.${p}-crest-txt`).forEach((el) => {
-        el.setAttribute("fill", isOff ? "#545962" : rgbCss(c1));
-      });
-      document.querySelectorAll(`.${p}-lightbar`).forEach((el) => {
-        el.setAttribute("opacity", isOff ? "0.22" : "1");
+      document.querySelectorAll(`.${p}-wheel-layer`).forEach((el) => {
+        el.style.background = wheelCss;
+        el.style.opacity = "0.98";
       });
     });
 
-    const glowCss = isOff ? "transparent" : rgbCss(c1);
+    const glowCss = isOff ? "transparent" : rgbCss(cMid);
     ["overview-glow", "light-glow", "btn-glow"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.style.background = glowCss;
@@ -385,10 +280,8 @@ function animateLeds(now) {
         bar.style.background = "#1a1e24";
         bar.style.boxShadow = "inset 0 0 0 1px rgba(255,255,255,0.06)";
       } else {
-        const stops = [];
-        for (let i = 0; i <= 6; i++) stops.push(`${rgbCss(sampleLed(prof.lighting, t, i / 6))} ${Math.round(i / 6 * 100)}%`);
         bar.style.background = `linear-gradient(90deg, ${stops.join(",")})`;
-        bar.style.boxShadow = `inset 0 0 0 1px rgba(255,255,255,0.08), 0 0 24px -6px ${rgbCss(c1, 0.75)}`;
+        bar.style.boxShadow = `inset 0 0 0 1px rgba(255,255,255,0.08), 0 0 24px -6px ${rgbCss(cMid, 0.75)}`;
       }
     }
   }
@@ -765,7 +658,7 @@ function renderButtonsPage() {
   const prof = activeProfile();
   const idx = state.selectedBtn;
 
-  document.querySelectorAll("#btn-mouse-mount .svg-btn-zone").forEach((g) => {
+  document.querySelectorAll("#btn-mouse-mount .sentinel-pin").forEach((g) => {
     g.classList.toggle("is-selected", parseInt(g.dataset.btn, 10) === idx);
   });
   document.getElementById("btn-stage-sel").textContent = `Button ${idx + 1}`;
@@ -1080,12 +973,12 @@ window.__sentinelReceive = (msg) => {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Mount sculpted mouse SVGs
-  document.getElementById("overview-mouse-mount").innerHTML = createMouseSvg("ov");
-  document.getElementById("light-mouse-mount").innerHTML = createMouseSvg("lt");
-  document.getElementById("btn-mouse-mount").innerHTML = createMouseSvg("bt");
+  // Mount real Cosmic Byte Sentinel photos with live RGB & DPI wheel masks
+  document.getElementById("overview-mouse-mount").innerHTML = createMouseSvg("ov", true);
+  document.getElementById("light-mouse-mount").innerHTML = createMouseSvg("lt", false);
+  document.getElementById("btn-mouse-mount").innerHTML = createMouseSvg("bt", true);
 
-  document.querySelectorAll("#overview-mouse-mount .svg-btn-zone").forEach((g) => {
+  document.querySelectorAll("#overview-mouse-mount .sentinel-pin").forEach((g) => {
     const btnIdx = parseInt(g.dataset.btn, 10);
     g.onclick = () => { state.selectedBtn = btnIdx; setPage("buttons"); renderButtonsPage(); };
     g.onmouseenter = () => {
@@ -1101,7 +994,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (pill) pill.classList.add("hidden");
     };
   });
-  document.querySelectorAll("#btn-mouse-mount .svg-btn-zone").forEach((g) => {
+  document.querySelectorAll("#btn-mouse-mount .sentinel-pin").forEach((g) => {
     g.onclick = () => { state.selectedBtn = parseInt(g.dataset.btn, 10); renderButtonsPage(); };
   });
 

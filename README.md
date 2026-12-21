@@ -4,7 +4,7 @@
   <p><strong>Native Rust Windows control panel for Cosmic Byte Sentinel (M019 / PMW3325) and universal Windows mouse tuning.</strong></p>
 </div>
 
-Built on a **pure-Rust `wry` + `tao` desktop shell** (~1.9 MB single `.exe` with embedded multi-size Windows icon, ~26 MB RAM, zero Node.js/npm/Electron) with a modern OpenMouse-inspired dark studio interface, self-hosted **DM Sans** typography, a `Ctrl+K` Command Palette, an interactive sculpted SVG mouse, and protocol cross-checks against [`@openmouse/protocol/kmart`](https://github.com/OpenMouse-Project/mouse-protocol).
+Built on a **pure-Rust `wry` + `tao` desktop shell** (~2.0 MB single `.exe` with embedded multi-size Windows icon, ~26 MB RAM, zero Node.js/npm/Electron) with a modern OpenMouse-inspired dark studio interface, self-hosted **DM Sans** typography, a `Ctrl+K` Command Palette, the **real Cosmic Byte Sentinel product cutout** with live animated honeycomb RGB & scroll-wheel DPI overlays, and protocol cross-checks against [`@openmouse/protocol/kmart`](https://github.com/OpenMouse-Project/mouse-protocol).
 
 ![Sentinel Control Overview](docs/screenshot.png)
 
@@ -57,7 +57,7 @@ cargo test
 cargo build --release
 ```
 
-The standalone executable is generated at `target\release\sentinel-control.exe` (~1.9 MB, with embedded multi-size Windows icon).
+The standalone executable is generated at `target\release\sentinel-control.exe` (~2.0 MB, with embedded multi-size Windows icon).
 
 ## Safety & Local Storage
 
