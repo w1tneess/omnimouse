@@ -2,6 +2,16 @@
 
 All notable changes to OmniMouse (formerly Sentinel Control) are documented in this file.
 
+## [1.0.1] - 2026-12-21
+
+### Fixed
+- **Universal mode telemetry scoping:** Hid `#sidebar-device-chip` and `#tb-batt-pill` under `.shell.is-universal` so Sentinel's battery/model telemetry never shows while controlling a different mouse.
+- **Quick Preset typography balance:** Split each `.preset-meta` caption into two crisp `nowrap` lines so values and units (e.g. `1 mm LOD`) never break awkwardly across lines.
+
+### Improved
+- **Optical tracking & material accessibility:** Added `-0.02em` tracking on `h1` and `.fig-value` (`0` on `.fig-unit`), added `@media (prefers-reduced-transparency: reduce)` solid fallbacks for `.topbar` / `.cmd-backdrop`, and added `@media (prefers-contrast: more)` border/text contrast boosts.
+- **Scroll-edge & staggered panel polish:** Added a subtle bottom fade mask on `.content` and gentle GPU-only `transform`/`opacity` staggered panel entrances (`prefers-reduced-motion` aware).
+
 ## [1.0.0] - 2026-12-21
 
 ### Added

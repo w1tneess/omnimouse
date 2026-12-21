@@ -632,6 +632,7 @@ h1 {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--text-1);
   line-height: 1.2;
 }
@@ -687,6 +688,8 @@ h3 {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 20px 28px 72px;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
 }
 
 .content::-webkit-scrollbar { width: 9px; }
@@ -1018,6 +1021,11 @@ h3 {
 .shell.is-collapsed .device-switcher-box {
   display: none;
 }
+/* Hide Sentinel-specific telemetry when switched to a Universal / OpenMouse device */
+.shell.is-universal #sidebar-device-chip,
+.shell.is-universal #tb-batt-pill {
+  display: none;
+}
 
 .cap-grid {
   display: flex;
@@ -1092,6 +1100,7 @@ h3 {
   gap: 4px;
   font-size: 26px;
   font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.05;
   color: var(--text-1);
   font-variant-numeric: tabular-nums;
@@ -1101,6 +1110,7 @@ h3 {
   display: block;
   margin-top: 13px;
   font-size: 15px;
+  letter-spacing: -0.01em;
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
@@ -1110,6 +1120,7 @@ h3 {
 .fig-unit {
   font-size: 12.5px;
   font-weight: 500;
+  letter-spacing: 0;
   color: var(--text-3);
 }
 
@@ -1208,7 +1219,25 @@ h3 {
 .preset-tile:active { transform: scale(0.96); }
 
 .preset-name { font-size: 13px; font-weight: 600; }
-.preset-meta { font-size: 11px; color: var(--text-3); }
+.preset-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-3);
+}
+.preset-meta > span { white-space: nowrap; }
+
+/* Subtle staggered GPU-only panel entrance inside active page */
+.page.is-active .workspace > .panel:nth-child(2) { animation: card-in 240ms var(--ease) 40ms both; }
+.page.is-active .workspace > .panel:nth-child(3) { animation: card-in 240ms var(--ease) 80ms both; }
+.page.is-active .workspace > .panel:nth-child(4) { animation: card-in 240ms var(--ease) 120ms both; }
+.page.is-active .workspace > .panel:nth-child(5) { animation: card-in 240ms var(--ease) 160ms both; }
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 
 /* Summary chips */
 .summary-chips {
@@ -2007,6 +2036,33 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .topbar {
+    background: var(--ground);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .cmd-backdrop {
+    background: rgb(4 5 7 / 0.94);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --line-1: rgb(var(--tint-rgb) / 0.2);
+    --line-2: rgb(var(--tint-rgb) / 0.34);
+    --line-3: rgb(var(--tint-rgb) / 0.5);
+    --text-2: #d6dce3;
+    --text-3: #b0b8c2;
+  }
+  .panel, .device-chip, .om-btn, .om-input, .om-select, .preset-tile, .dpi-chip {
+    border-color: var(--line-2);
   }
 }
