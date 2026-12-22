@@ -179,7 +179,7 @@
       const subset = entry?.vendorId
         ? all.filter((d) => d.vendorId === entry.vendorId && d.productId === entry.productId)
         : all;
-      const payload = JSON.stringify({ app: "OmniMouse", version: "1.1.2", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
+      const payload = JSON.stringify({ app: "OmniMouse", version: "1.2.0", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
       await navigator.clipboard.writeText(payload);
       if (typeof showToast === "function") showToast(`Copied ${subset.length} HID descriptor(s) to clipboard`, true);
     } catch (e) {
@@ -193,7 +193,7 @@
       const subset = entry?.vendorId
         ? all.filter((d) => d.vendorId === entry.vendorId && d.productId === entry.productId)
         : all;
-      const payload = JSON.stringify({ app: "OmniMouse", version: "1.1.2", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
+      const payload = JSON.stringify({ app: "OmniMouse", version: "1.2.0", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -206,9 +206,25 @@
     }
   }
 
+  function renderEmptyState() {
+    const mount = document.getElementById("universal-mount");
+    if (!mount) return;
+    mount.innerHTML = "";
+    mount.appendChild(el("div", { class: "panel empty-stage" }, [
+      el("div", { class: "empty-icon", html: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="6"/><line x1="12" y1="7" x2="12" y2="10"/></svg>` }),
+      el("h2", { text: "No supported mouse detected" }),
+      el("p", { text: "Plug in a wired USB or 2.4 GHz wireless mouse receiver, then rescan. OmniMouse supports 65+ brands and Windows system controls." }),
+      el("div", { class: "btn-row" }, [
+        el("button", { class: "om-btn is-sm is-primary", text: "Rescan devices", onclick: () => scanAllDevices(true) }),
+        el("button", { class: "om-btn is-sm", text: "Windows mouse controls", onclick: () => window.setPage("system") }),
+      ]),
+    ]));
+  }
+
   function renderUniversalBody(entry) {
     const mount = document.getElementById("universal-mount");
     if (!mount) return;
+    if (!entry) { renderEmptyState(); return; }
     mount.innerHTML = "";
     const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#3ec1e0";
 
@@ -329,6 +345,13 @@
       ]);
       if (Array.isArray(st.dpiStages) && st.dpiStages.length) {
         const row = el("div", { class: "dpi-chip-row" });
+        const uiHints = st.ui || st.uiHints || {};
+        const min = uiHints.dpiStageEditor?.minDpi ?? 100;
+        const max = uiHints.dpiStageEditor?.maxDpi ?? 26000;
+        const step = uiHints.dpiStageEditor?.stepDpi ?? 50;
+        const canEditVal = typeof cl?.setDpiStageValue === "function";
+        const canEditCol = typeof cl?.setDpiStageColor === "function";
+
         st.dpiStages.forEach((val, idx) => {
           const b = el("button", { class: `dpi-chip ${idx === st.activeDpiStage ? "is-active" : ""}` });
           const col = st.dpiStageColors?.[idx] || accent;
@@ -341,6 +364,43 @@
           row.appendChild(b);
         });
         card.appendChild(row);
+
+        if (canEditVal || canEditCol) {
+          const editGrid = el("div", { class: "dpi-stage-editor" });
+          st.dpiStages.forEach((val, idx) => {
+            const cell = el("div", { class: `dpi-stage-cell ${idx === st.activeDpiStage ? "is-active" : ""}` });
+            cell.appendChild(el("span", { class: "dpi-stage-lbl mono", text: `S${idx + 1}` }));
+            if (canEditVal) {
+              const inp = el("input", {
+                type: "number",
+                class: "om-input mono dpi-stage-in",
+                "aria-label": `Stage ${idx + 1} DPI value`,
+                min,
+                max,
+                step,
+                value: val,
+              });
+              inp.onchange = () => {
+                const next = Math.max(min, Math.min(max, Math.round((parseInt(inp.value, 10) || val) / step) * step));
+                inp.value = String(next);
+                runDriverWrite(`Stage ${idx + 1} → ${next} DPI`, () => cl.setDpiStageValue(idx, next));
+              };
+              cell.appendChild(inp);
+            }
+            if (canEditCol) {
+              const cp = el("input", {
+                type: "color",
+                class: "color-input dpi-stage-col",
+                "aria-label": `Stage ${idx + 1} LED color`,
+                value: /^#[0-9a-f]{6}$/i.test(st.dpiStageColors?.[idx] || "") ? st.dpiStageColors[idx] : accent,
+              });
+              cp.onchange = () => runDriverWrite(`Stage ${idx + 1} color`, () => cl.setDpiStageColor(idx, cp.value));
+              cell.appendChild(cp);
+            }
+            editGrid.appendChild(cell);
+          });
+          card.appendChild(editGrid);
+        }
       }
       if (typeof cl?.setDpi === "function") {
         const uiHints = st.ui || st.uiHints || {};
@@ -515,6 +575,40 @@
           cp.onchange = () => applyZonePatch(`${zoneLabel} color`, { color: cp.value });
           lCard.appendChild(el("div", { class: "setting-row" }, [el("span", { class: "setting-title", text: "Color" }), cp]));
         }
+        if (curDraft.brightness != null && Array.isArray(z.brightnessLevels) && z.brightnessLevels.length > 1) {
+          const seg = el("div", { class: "segmented" });
+          z.brightnessLevels.slice(0, 6).forEach((lvl) => {
+            const b = el("button", { class: `seg-btn ${lvl === curDraft.brightness ? "is-active" : ""}`, text: String(lvl) });
+            b.onclick = () => applyZonePatch(`${zoneLabel} brightness`, { brightness: lvl });
+            seg.appendChild(b);
+          });
+          lCard.appendChild(el("div", { class: "setting-row" }, [el("span", { class: "setting-title", text: "Brightness" }), seg]));
+        } else if (typeof curDraft.brightness === "number" && (!z.brightnessModes || z.brightnessModes.includes(curDraft.mode))) {
+          const maxB = curDraft.brightness > 10 ? (curDraft.brightness > 100 ? 255 : 100) : 10;
+          const bSlider = el("input", { type: "range", class: "om-range", "aria-label": `${zoneLabel} brightness`, min: 0, max: maxB, step: 1, value: curDraft.brightness });
+          const bRead = el("span", { class: "mono readout-pill", text: String(curDraft.brightness) });
+          if (typeof setRangeFill === "function") setRangeFill(bSlider);
+          bSlider.oninput = () => { bRead.textContent = bSlider.value; if (typeof setRangeFill === "function") setRangeFill(bSlider); };
+          bSlider.onchange = () => applyZonePatch(`${zoneLabel} brightness`, { brightness: parseInt(bSlider.value, 10) });
+          lCard.appendChild(el("div", { class: "setting-row is-stack" }, [el("div", { class: "setting-head-inline" }, [el("span", { class: "setting-title", text: "Brightness" }), bRead]), bSlider]));
+        }
+        if (curDraft.speed != null && Array.isArray(z.speedLevels) && z.speedLevels.length > 1) {
+          const seg = el("div", { class: "segmented" });
+          z.speedLevels.slice(0, 6).forEach((lvl) => {
+            const b = el("button", { class: `seg-btn ${lvl === curDraft.speed ? "is-active" : ""}`, text: String(lvl) });
+            b.onclick = () => applyZonePatch(`${zoneLabel} speed`, { speed: lvl });
+            seg.appendChild(b);
+          });
+          lCard.appendChild(el("div", { class: "setting-row" }, [el("span", { class: "setting-title", text: "Speed" }), seg]));
+        } else if (typeof curDraft.speed === "number" && (!z.speedModes || z.speedModes.includes(curDraft.mode))) {
+          const maxS = curDraft.speed > 10 ? 100 : 10;
+          const sSlider = el("input", { type: "range", class: "om-range", "aria-label": `${zoneLabel} speed`, min: 0, max: maxS, step: 1, value: curDraft.speed });
+          const sRead = el("span", { class: "mono readout-pill", text: String(curDraft.speed) });
+          if (typeof setRangeFill === "function") setRangeFill(sSlider);
+          sSlider.oninput = () => { sRead.textContent = sSlider.value; if (typeof setRangeFill === "function") setRangeFill(sSlider); };
+          sSlider.onchange = () => applyZonePatch(`${zoneLabel} speed`, { speed: parseInt(sSlider.value, 10) });
+          lCard.appendChild(el("div", { class: "setting-row is-stack" }, [el("div", { class: "setting-head-inline" }, [el("span", { class: "setting-title", text: "Speed" }), sRead]), sSlider]));
+        }
       }
       ws.appendChild(lCard);
     }
@@ -623,7 +717,10 @@
         const first = omniState.devices[0];
         omniState.activeId = first?.id || null;
         renderDevicePicker();
-        if (first && first.kind !== "sentinel") {
+        if (!first) {
+          setUiMode("generic", null);
+          renderEmptyState();
+        } else if (first.kind !== "sentinel") {
           await selectDevice(first.id);
         } else {
           setUiMode("sentinel", first);
@@ -667,5 +764,6 @@
     copyHidDiagnostics,
     getDevices: () => omniState.devices.map((d) => ({ id: d.id, name: d.name, brand: d.brand, kind: d.kind })),
     getActiveId: () => omniState.activeId,
+    getActiveDpi: () => omniState.mode === "openmouse" ? (omniState.status?.dpi || null) : null,
   };
 })();

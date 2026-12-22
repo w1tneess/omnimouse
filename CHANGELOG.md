@@ -2,6 +2,20 @@
 
 All notable changes to OmniMouse (formerly Sentinel Control) are documented in this file.
 
+## [1.2.0] - 2026-12-22
+
+### Added
+- **Offline eDPI & cm/360° Sensitivity Calculator:** Live calculator inside **Performance** supporting CS2/CS:GO, Valorant, Apex Legends, Overwatch 2, Fortnite, Call of Duty, and custom yaw — with one-click **Use active DPI** linked to your connected mouse (Sentinel or any OpenMouse driver).
+- **Expanded Universal OpenMouse Controls (`ui/universal.js`):** Added inline **DPI stage value & color editors** (`setDpiStageValue`, `setDpiStageColor`), **lighting brightness & speed** controls when exposed by the driver, and a clear **no-device empty state** with Rescan action.
+- **Keyboard Shortcuts Modal (`?`):** Accessible reference for every shortcut from the sidebar footer, `Ctrl+K` palette, or pressing `?`.
+
+### Changed
+- **Refined Chrome & Translucent Depth (`unslop` / `apple-design` / `antigravity-design-expert`):**
+  - Quieted non-hero chrome by removing colored ambient glows from logos, primary buttons, indicator dots, pins, and lit panels so the live Sentinel mouse RGB preview remains the single luminous focal point.
+  - Replaced the continuous `#ascii-field` `requestAnimationFrame` loop with a crisp static dot matrix painted once on load/resize/theme change (zero idle CPU/GPU draw).
+  - Upgraded `.topbar`, `.pending-bar`, `.cmd-dialog`, `.shortcuts-dialog`, `.toast`, and `.mouse-hover-pill` to subtle frosted glass (`backdrop-filter` + 1px specular top edge) with full `prefers-reduced-transparency` fallbacks.
+  - Aligned spacing to a consistent `4px` grid (`16px` layout gaps, `16px 20px` panels, `repeat(4, 1fr)` equalized KPI row), converted `.ds-head` to sentence case, replaced `✓`/`–`/`●`/`■`/`↑`/`↓`/`×` text glyphs with crisp inline SVG icons, and grouped **M019 hardware capabilities** into clean two-column lists.
+
 ## [1.1.2] - 2026-12-22
 
 ### Changed

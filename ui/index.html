@@ -18,7 +18,7 @@
         </div>
         <div class="brand-text">
           <span class="brand-title">OmniMouse</span>
-          <span class="brand-sub">v1.1.2 · 65+ brands</span>
+          <span class="brand-sub">v1.2.0 · 65+ brands</span>
         </div>
         <button class="icon-btn sidebar-toggle" id="sidebar-toggle" title="Collapse sidebar (Ctrl+B)" aria-label="Collapse sidebar">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -84,7 +84,12 @@
       </nav>
 
       <div class="sidebar-footer">
-        <div class="theme-dots" id="theme-dots" aria-label="Accent theme"></div>
+        <div class="theme-bar-row">
+          <div class="theme-dots" id="theme-dots" aria-label="Accent theme"></div>
+          <button type="button" class="icon-btn shortcuts-trigger" id="btn-open-shortcuts" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 3.7"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/></svg>
+          </button>
+        </div>
 
         <div class="device-chip" id="sidebar-device-chip">
           <div class="device-chip-top">
@@ -226,9 +231,9 @@
                 <div class="panel-head">
                   <div>
                     <h2>Quick tune</h2>
-                    <p>Instant polling, lighting, LOD, and wireless tweaks without leaving home</p>
+                    <p>Polling, lift-off, and lighting controls</p>
                   </div>
-                  <button class="om-btn is-sm is-ghost" data-goto="lighting">All 10 LED modes</button>
+                  <button class="om-btn is-sm is-ghost" data-goto="lighting">All 10 modes</button>
                 </div>
                 <div class="quick-tune-grid">
                   <div class="qt-group">
@@ -276,8 +281,8 @@
               <div class="panel">
                 <div class="panel-head">
                   <div>
-                    <h2>Hardware summary & profiles</h2>
-                    <p>Manage saved profiles or import your official Sentinel .psf config</p>
+                    <h2>Hardware summary &amp; profiles</h2>
+                    <p>Saved local profiles and official Sentinel .psf import</p>
                   </div>
                   <div class="btn-row">
                     <button class="om-btn is-sm" id="btn-query-status">Refresh status</button>
@@ -481,8 +486,8 @@
           <div class="panel">
             <div class="panel-head">
               <div>
-                <h2>Live polling rate analyzer (up to 8,000 Hz)</h2>
-                <p>Uses coalesced raw pointer samples to measure real report rate, stability, 5% low, and dropouts — works with any mouse</p>
+                <h2>Polling rate analyzer</h2>
+                <p>Coalesced raw pointer sampling up to 8,000 Hz — stability, 5% low, and dropouts</p>
               </div>
               <button class="om-btn is-sm" id="btn-reset-tester">Reset stats</button>
             </div>
@@ -514,7 +519,52 @@
               <div class="switch-chip" id="sw-btn-1"><span class="fig-label">Middle</span><strong class="mono" id="sw-cnt-1">0</strong><span class="sw-chatter mono hidden" id="sw-ch-1">Chatter</span></div>
               <div class="switch-chip" id="sw-btn-3"><span class="fig-label">Back</span><strong class="mono" id="sw-cnt-3">0</strong><span class="sw-chatter mono hidden" id="sw-ch-3">Chatter</span></div>
               <div class="switch-chip" id="sw-btn-4"><span class="fig-label">Forward</span><strong class="mono" id="sw-cnt-4">0</strong><span class="sw-chatter mono hidden" id="sw-ch-4">Chatter</span></div>
-              <div class="switch-chip"><span class="fig-label">Scroll ↑ / ↓</span><strong class="mono" id="sw-scroll-cnt">0 / 0</strong></div>
+              <div class="switch-chip"><span class="fig-label">Scroll up / down</span><strong class="mono" id="sw-scroll-cnt">0 / 0</strong></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Sensitivity &amp; cm/360° calculator</h2>
+                <p>Offline eDPI and physical turn distance — works with any mouse</p>
+              </div>
+              <button type="button" class="om-btn is-sm" id="btn-calc-use-dpi">Use active DPI</button>
+            </div>
+            <div class="calc-grid">
+              <label class="calc-field">
+                <span>Game preset</span>
+                <div class="select-wrap is-full">
+                  <select class="om-select is-full" id="calc-game" aria-label="Game sensitivity preset">
+                    <option value="0.022">CS2 / CS:GO (0.022°/count)</option>
+                    <option value="0.07">Valorant (0.07°/count)</option>
+                    <option value="0.022" data-game="apex">Apex Legends (0.022°/count)</option>
+                    <option value="0.0066">Overwatch 2 (0.0066°/count)</option>
+                    <option value="0.005555">Fortnite (0.00555°/count)</option>
+                    <option value="0.0066" data-game="cod">Call of Duty (0.0066°/count)</option>
+                    <option value="custom">Custom yaw</option>
+                  </select>
+                  <svg class="select-caret" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
+              </label>
+              <label class="calc-field">
+                <span>Mouse DPI</span>
+                <input type="number" class="om-input mono" id="calc-dpi" min="50" max="64000" step="50" value="800" aria-label="Mouse DPI for calculator" />
+              </label>
+              <label class="calc-field">
+                <span>In-game sensitivity</span>
+                <input type="number" class="om-input mono" id="calc-sens" min="0.001" max="100" step="0.01" value="1.00" aria-label="In-game sensitivity" />
+              </label>
+              <label class="calc-field" id="calc-yaw-wrap">
+                <span>Yaw (°/count)</span>
+                <input type="number" class="om-input mono" id="calc-yaw" min="0.0001" max="2" step="0.001" value="0.022" aria-label="Custom yaw degrees per count" />
+              </label>
+            </div>
+            <div class="calc-out-grid">
+              <div class="well-stat"><span class="fig-label">eDPI</span><strong class="mono" id="calc-out-edpi">800</strong></div>
+              <div class="well-stat"><span class="fig-label">cm / 360°</span><strong class="mono" id="calc-out-cm">51.95 cm</strong></div>
+              <div class="well-stat"><span class="fig-label">in / 360°</span><strong class="mono" id="calc-out-in">20.45 in</strong></div>
+              <div class="well-stat"><span class="fig-label">Feel profile</span><strong class="calc-tier" id="calc-out-tier">Low–medium</strong></div>
             </div>
           </div>
         </section>
@@ -727,21 +777,31 @@
                 <div class="panel-head">
                   <div>
                     <h2>Hardware capabilities · M019</h2>
-                    <p>Real firmware controls exposed by Cosmic Byte Sentinel</p>
+                    <p>Verified firmware surface exposed by Cosmic Byte Sentinel</p>
                   </div>
                 </div>
-                <div class="cap-grid">
-                  <span class="badge is-ok">✓ 6 DPI stages (200–10k)</span>
-                  <span class="badge is-ok">✓ 125–1000 Hz polling</span>
-                  <span class="badge is-ok">✓ 1 / 2 mm LOD</span>
-                  <span class="badge is-ok">✓ 0–30 ms debounce</span>
-                  <span class="badge is-ok">✓ 10 RGB modes</span>
-                  <span class="badge is-ok">✓ 15 onboard macros</span>
-                  <span class="badge is-ok">✓ Battery % (0–100)</span>
-                  <span class="badge">– No X/Y DPI opcode</span>
-                  <span class="badge">– No Angle Snap / Motion Sync</span>
-                  <span class="badge">– No battery voltage (mV)</span>
-                  <span class="badge">– No verified FW updater</span>
+                <div class="cap-cols">
+                  <div class="cap-col">
+                    <div class="cap-col-title">Supported</div>
+                    <ul class="cap-list is-ok">
+                      <li><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>6 DPI stages (200–10,000)</li>
+                      <li><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>125–1,000 Hz polling</li>
+                      <li><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>1 / 2 mm lift-off distance</li>
+                      <li><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>0–30 ms debounce timer</li>
+                      <li><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>10 onboard RGB modes</li>
+                      <li><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>15 onboard macro slots</li>
+                      <li><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>Battery percentage (0–100%)</li>
+                    </ul>
+                  </div>
+                  <div class="cap-col">
+                    <div class="cap-col-title">Not exposed by firmware</div>
+                    <ul class="cap-list is-muted">
+                      <li><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="8" x2="12" y2="8"/></svg>Independent X / Y DPI</li>
+                      <li><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="8" x2="12" y2="8"/></svg>Angle Snap / Motion Sync</li>
+                      <li><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="8" x2="12" y2="8"/></svg>Battery voltage (mV)</li>
+                      <li><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="8" x2="12" y2="8"/></svg>Verified firmware updater</li>
+                    </ul>
+                  </div>
                 </div>
               </div>
 
@@ -809,8 +869,34 @@
       <div class="cmd-foot">
         <span><kbd>↑↓</kbd> navigate</span>
         <span><kbd>Enter</kbd> run</span>
-        <span><kbd>Ctrl+S</kbd> apply to mouse</span>
-        <span><kbd>1–7</kbd> switch tab</span>
+        <span><kbd>Ctrl+S</kbd> apply</span>
+        <span><kbd>1–7</kbd> tabs</span>
+        <span><kbd>?</kbd> shortcuts</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal (?) -->
+  <div class="cmd-backdrop hidden" id="shortcuts-backdrop" aria-hidden="true">
+    <div class="shortcuts-dialog" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+      <div class="shortcuts-head">
+        <div>
+          <h2>Keyboard shortcuts</h2>
+          <p>Fast navigation without leaving your mouse setup</p>
+        </div>
+        <button type="button" class="icon-btn" id="btn-close-shortcuts" aria-label="Close keyboard shortcuts">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="shortcuts-grid">
+        <div class="shortcut-row"><span>Quick command palette</span><kbd>Ctrl K</kbd></div>
+        <div class="shortcut-row"><span>Apply profile to mouse</span><kbd>Ctrl S</kbd></div>
+        <div class="shortcut-row"><span>Save to onboard &amp; exit</span><kbd>Ctrl Q</kbd></div>
+        <div class="shortcut-row"><span>Rescan devices &amp; refresh</span><kbd>Ctrl R</kbd></div>
+        <div class="shortcut-row"><span>Toggle compact sidebar</span><kbd>Ctrl B</kbd></div>
+        <div class="shortcut-row"><span>Switch tabs directly</span><kbd>1–7</kbd></div>
+        <div class="shortcut-row"><span>Open this reference</span><kbd>?</kbd></div>
+        <div class="shortcut-row"><span>Close dialog</span><kbd>Esc</kbd></div>
       </div>
     </div>
   </div>

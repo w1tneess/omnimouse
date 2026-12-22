@@ -6,8 +6,8 @@ Only the latest published release receives security updates and protocol/safety 
 
 | Version | Supported |
 | --- | --- |
-| `1.0.x` | Yes |
-| `< 1.0.0` | No — please upgrade to the latest release |
+| `1.2.x` | Yes |
+| `< 1.2.0` | No — please upgrade to the latest release |
 
 ## Reporting a Vulnerability
 
@@ -15,7 +15,7 @@ Please **do not** open a public GitHub issue for security vulnerabilities (for e
 
 Instead, report vulnerabilities privately through **[GitHub Security Advisories](https://github.com/w1tneess/omnimouse/security/advisories/new)**. Include:
 
-1. Affected version (`v1.0.x`, installer vs portable `.exe`).
+1. Affected version (`v1.2.x`, installer vs portable `.exe`).
 2. Steps or minimal proof-of-concept to reproduce.
 3. Expected vs. actual impact.
 

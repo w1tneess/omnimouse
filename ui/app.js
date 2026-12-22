@@ -1,4 +1,4 @@
-/* OmniMouse v1.1.2 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
+/* OmniMouse v1.2.0 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
 
 const escHtml = (v) => String(v ?? "")
   .replace(/&/g, "&amp;")
@@ -197,6 +197,7 @@ function applyTheme(id) {
   document.documentElement.offsetHeight; // force style flush
   requestAnimationFrame(() => document.documentElement.classList.remove("theme-switching"));
   renderThemeSelectors();
+  if (typeof window.__paintAsciiField === "function") window.__paintAsciiField();
 }
 
 const POLL_HINTS = {
@@ -290,52 +291,38 @@ function sampleLed(cfg, timeSec, zone) {
   }
 }
 
-/* Init ambient ASCII field (OpenMouse signature motif) */
+/* Static ambient dot matrix (painted once on load, resize, and theme switch — zero idle CPU) */
 function initAsciiField() {
   const canvas = document.getElementById("ascii-field");
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
-  const chars = [".", "·", ":", "+", "◦"];
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let w = 0, h = 0, raf = 0;
 
-  function resize() {
+  function draw() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = canvas.clientWidth;
-    h = canvas.clientHeight;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  resize();
-  window.addEventListener("resize", resize);
-
-  function draw(now) {
-    raf = 0;
-    const t = now * 0.0006;
     ctx.clearRect(0, 0, w, h);
     const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").trim() || "62 193 224";
     const [r, g, b] = accent.split(/\s+/).map(Number);
-    ctx.font = "500 11px Cascadia Mono, Consolas, monospace";
-    const gx = 20, gy = 18;
-    for (let y = gy; y < h; y += gy) {
-      for (let x = gx; x < w; x += gx) {
+    const step = 24;
+    for (let y = step; y < h; y += step) {
+      for (let x = step; x < w; x += step) {
         const nx = x / w, ny = y / h;
-        const v = Math.sin(nx * 5.2 + t) * Math.cos(ny * 4.4 - t * 0.7) * 0.5 + 0.5;
-        const alpha = v * 0.28 * Math.min(1, nx * 1.4) * Math.min(1, (1 - ny) * 1.4);
-        if (alpha < 0.04) continue;
-        const ch = chars[Math.min(chars.length - 1, Math.floor(v * chars.length))];
+        const falloff = Math.max(0, (nx - 0.12) * 1.15) * Math.max(0, (1 - ny) * 1.1);
+        const alpha = Math.min(0.16, falloff * 0.16);
+        if (alpha < 0.02) continue;
         ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
-        ctx.fillText(ch, x, y);
+        ctx.fillRect(x, y, 1.5, 1.5);
       }
     }
-    if (!reduced && !document.hidden) raf = requestAnimationFrame(draw);
   }
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0; }
-    else if (!document.hidden && !reduced && !raf) raf = requestAnimationFrame(draw);
-  });
-  draw(0);
+  window.__paintAsciiField = draw;
+  window.addEventListener("resize", draw);
+  draw();
 }
 
 /* Animate all mounted real Sentinel photos + honeycomb RGB & DPI wheel masks */
@@ -910,7 +897,7 @@ function renderMacrosPage() {
       <label>Delay (ms) <input type="number" class="om-input mono" id="ev-delay" min="0" max="4095" value="35"/></label>
     </div>
     <div class="btn-row wrap top-gap">
-      <button class="rec-badge ${macroRec.active ? "is-live" : ""}" id="ev-record-btn">${macroRec.active ? "■ Stop recording" : "● Record keys"}</button>
+      <button class="rec-badge ${macroRec.active ? "is-live" : ""}" id="ev-record-btn">${macroRec.active ? `<svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1.5"/></svg>Stop recording` : `<svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="4"/></svg>Record keys`}</button>
       <button class="om-btn is-sm is-primary" id="ev-add-pair">Add press + release</button>
       <button class="om-btn is-sm" id="ev-add-down">Down</button>
       <button class="om-btn is-sm" id="ev-add-up">Up</button>
@@ -975,9 +962,9 @@ function renderMacrosPage() {
       <span style="color:${ev.release ? "var(--warn)" : "var(--ok)"}">${String(idx+1).padStart(2,"0")}. ${labelFor(ev)}</span>
       <div class="btn-row">
         <input type="number" class="ev-delay-in" min="0" max="4095" value="${ev.delay_ms}" title="Delay ms" aria-label="Event ${idx+1} delay in milliseconds"/>
-        <button type="button" class="icon-btn" data-mv="-1" title="Move up" aria-label="Move event ${idx+1} up">↑</button>
-        <button type="button" class="icon-btn" data-mv="1" title="Move down" aria-label="Move event ${idx+1} down">↓</button>
-        <button type="button" class="icon-btn" data-rm="1" title="Remove" aria-label="Remove event ${idx+1}">×</button>
+        <button type="button" class="icon-btn" data-mv="-1" title="Move up" aria-label="Move event ${idx+1} up"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 10 8 6 12 10"/></svg></button>
+        <button type="button" class="icon-btn" data-mv="1" title="Move down" aria-label="Move event ${idx+1} down"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 6 8 10 12 6"/></svg></button>
+        <button type="button" class="icon-btn" data-rm="1" title="Remove" aria-label="Remove event ${idx+1}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="4.5" y1="4.5" x2="11.5" y2="11.5"/><line x1="11.5" y1="4.5" x2="4.5" y2="11.5"/></svg></button>
       </div>`;
     row.querySelector(".ev-delay-in").onchange = (e) => {
       ev.delay_ms = Math.max(0, Math.min(4095, parseInt(e.target.value, 10) || 0));
@@ -1373,6 +1360,7 @@ document.addEventListener("DOMContentLoaded", () => {
       { label: "Toggle minimize to system tray", group: "System", run: () => { if (state.app) { state.app.tray_mode = !state.app.tray_mode; send("save_state", { state: state.app }); renderSystemPage(); showToast(state.app.tray_mode ? "Tray mode enabled" : "Tray mode disabled", true); } } },
       { label: "Import official Sentinel .psf profiles", group: "Action", run: () => send("import_official_profiles") },
       { label: "Toggle compact sidebar", group: "View", run: () => { const c = document.getElementById("shell").classList.toggle("is-collapsed"); localStorage.setItem("omnimouse_sidebar_collapsed", c ? "1" : "0"); } },
+      { label: "Keyboard shortcuts", group: "View", run: () => openShortcuts() },
       ...[["overview","Overview"],["dpi","DPI stages"],["lighting","LED lighting"],["performance","Performance"],["buttons","Buttons"],["macros","Macros"],["system","Windows & HID"]].map(([id, name]) => ({
         label: `Go to ${name}`, group: "Page", run: () => setPage(id),
       })),
@@ -1448,6 +1436,29 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  // Keyboard Shortcuts modal (?)
+  const scBackdrop = document.getElementById("shortcuts-backdrop");
+  let scReturnFocus = null;
+  const openShortcuts = () => {
+    if (!scBackdrop) return;
+    scReturnFocus = document.activeElement;
+    scBackdrop.classList.remove("hidden");
+    scBackdrop.setAttribute("aria-hidden", "false");
+    document.getElementById("btn-close-shortcuts")?.focus();
+  };
+  const closeShortcuts = () => {
+    if (!scBackdrop) return;
+    scBackdrop.classList.add("hidden");
+    scBackdrop.setAttribute("aria-hidden", "true");
+    if (scReturnFocus && typeof scReturnFocus.focus === "function") {
+      scReturnFocus.focus();
+      scReturnFocus = null;
+    }
+  };
+  document.getElementById("btn-open-shortcuts")?.addEventListener("click", openShortcuts);
+  document.getElementById("btn-close-shortcuts")?.addEventListener("click", closeShortcuts);
+  scBackdrop?.addEventListener("click", (e) => { if (e.target === scBackdrop) closeShortcuts(); });
+
   document.getElementById("btn-open-cmd").onclick = openCmd;
   cmdBackdrop.onclick = (e) => { if (e.target === cmdBackdrop) closeCmd(); };
   cmdInput.oninput = () => { cmdSel = 0; renderCmdList(); };
@@ -1503,9 +1514,11 @@ document.addEventListener("DOMContentLoaded", () => {
       localStorage.setItem("omnimouse_sidebar_collapsed", collapsed ? "1" : "0");
       return;
     }
+    if (e.key === "Escape" && scBackdrop && !scBackdrop.classList.contains("hidden")) { closeShortcuts(); return; }
     if (e.key === "Escape" && !cmdBackdrop.classList.contains("hidden")) { closeCmd(); return; }
     const tag = (e.target.tagName || "").toLowerCase();
-    if (!e.ctrlKey && !e.metaKey && !e.altKey && tag !== "input" && tag !== "select" && tag !== "textarea" && !e.target.isContentEditable && cmdBackdrop.classList.contains("hidden")) {
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && tag !== "input" && tag !== "select" && tag !== "textarea" && !e.target.isContentEditable && cmdBackdrop.classList.contains("hidden") && (!scBackdrop || scBackdrop.classList.contains("hidden"))) {
+      if (e.key === "?") { e.preventDefault(); openShortcuts(); return; }
       const pages = isUniversal
         ? ["universal","performance","system"]
         : ["overview","dpi","lighting","performance","buttons","macros","system"];
@@ -1848,6 +1861,52 @@ document.addEventListener("DOMContentLoaded", () => {
       const scEl = document.getElementById("sw-scroll-cnt");
       if (scEl) scEl.textContent = "0 / 0";
     };
+  }
+
+  // Offline eDPI & cm/360° Sensitivity Calculator (works with every mouse)
+  const calcGame = document.getElementById("calc-game");
+  const calcDpi = document.getElementById("calc-dpi");
+  const calcSens = document.getElementById("calc-sens");
+  const calcYaw = document.getElementById("calc-yaw");
+  const updateCalc = () => {
+    if (!calcDpi || !calcSens || !calcYaw) return;
+    const dpi = Math.max(1, parseFloat(calcDpi.value) || 800);
+    const sens = Math.max(0.001, parseFloat(calcSens.value) || 1);
+    const yaw = Math.max(0.0001, parseFloat(calcYaw.value) || 0.022);
+    const edpi = Math.round(dpi * sens);
+    const in360 = 360 / (dpi * sens * yaw);
+    const cm360 = in360 * 2.54;
+    const tier = cm360 >= 55 ? "Low (arm)" : cm360 >= 38 ? "Low–medium" : cm360 >= 25 ? "Balanced" : cm360 >= 16 ? "Fast" : "Very fast (wrist)";
+    const edpiEl = document.getElementById("calc-out-edpi");
+    const cmEl = document.getElementById("calc-out-cm");
+    const inEl = document.getElementById("calc-out-in");
+    const tierEl = document.getElementById("calc-out-tier");
+    if (edpiEl) edpiEl.textContent = edpi.toLocaleString();
+    if (cmEl) cmEl.textContent = `${cm360.toFixed(2)} cm`;
+    if (inEl) inEl.textContent = `${in360.toFixed(2)} in`;
+    if (tierEl) tierEl.textContent = tier;
+  };
+  if (calcGame && calcYaw) {
+    calcGame.addEventListener("change", () => {
+      if (calcGame.value !== "custom") calcYaw.value = calcGame.value;
+      updateCalc();
+    });
+    calcYaw.addEventListener("input", () => {
+      if (calcGame.value !== "custom") calcGame.value = "custom";
+      updateCalc();
+    });
+    calcDpi?.addEventListener("input", updateCalc);
+    calcSens?.addEventListener("input", updateCalc);
+    document.getElementById("btn-calc-use-dpi")?.addEventListener("click", () => {
+      const uniDpi = window.__omniStudio?.getActiveDpi?.();
+      const prof = activeProfile();
+      const senDpi = prof?.dpi?.stages?.[prof.dpi.active_stage]?.dpi;
+      const picked = uniDpi || senDpi || 800;
+      calcDpi.value = String(picked);
+      updateCalc();
+      showToast(`Using active mouse DPI (${picked})`, true);
+    });
+    updateCalc();
   }
 
   // Custom fire key & macro bind

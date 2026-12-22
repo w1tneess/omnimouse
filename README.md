@@ -26,7 +26,7 @@
 
   <br />
 
-  <img src="docs/screenshot.png" alt="OmniMouse v1.1.2 showing the unified Glacier Kinetic Blade logo, refined OKLCH palette, and live synced Cosmic Byte Sentinel studio" width="100%" />
+  <img src="docs/screenshot.png" alt="OmniMouse v1.2.0 showing quiet frosted glass chrome, Glacier Kinetic Blade logo, and live synced Cosmic Byte Sentinel studio" width="100%" />
 
   <p><sub><em>Pure-Rust <code>wry</code> + <code>tao</code> shell · Native Win32 WebHID bridge · Offline <code>@openmouse/protocol</code> bundle · Zero Node.js at runtime</em></sub></p>
 
