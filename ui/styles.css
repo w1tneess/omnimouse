@@ -1947,8 +1947,17 @@ h3 {
 }
 
 .log-row {
-  padding: 4px 0;
+  padding: 4px 6px;
+  border-radius: 5px;
   border-bottom: 1px solid rgb(var(--tint-rgb) / 0.04);
+}
+.log-row.is-copyable {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .log-row.is-copyable:hover {
+    background: rgb(var(--tint-rgb) / 0.06);
+  }
 }
 .log-row:last-child { border-bottom: none; }
 .log-dir { font-weight: 600; margin: 0 8px; }

@@ -1123,3 +1123,58 @@ pub fn active_foreground_exe() -> Option<String> {
             .map(|s| s.to_ascii_lowercase())
     }
 }
+
+/// Lists unique lowercase `.exe` names for visible top-level windows so users
+/// can pick a running game or app in one click for auto-switch rules.
+pub fn list_running_apps() -> Vec<String> {
+    use std::collections::BTreeSet;
+    use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GetWindowTextLengthW, GetWindowThreadProcessId, IsWindowVisible,
+    };
+
+    unsafe extern "system" fn cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        if IsWindowVisible(hwnd) == 0 || GetWindowTextLengthW(hwnd) == 0 {
+            return 1;
+        }
+        let mut pid: u32 = 0;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        if pid == 0 {
+            return 1;
+        }
+        let proc_h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if proc_h.is_null() {
+            return 1;
+        }
+        let mut buf = [0u16; 512];
+        let mut size = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(proc_h, 0, buf.as_mut_ptr(), &mut size);
+        CloseHandle(proc_h);
+        if ok != 0 && size > 0 {
+            let full = String::from_utf16_lossy(&buf[..size as usize]);
+            if let Some(name) = std::path::Path::new(&full)
+                .file_name()
+                .and_then(|n| n.to_str())
+                .map(|s| s.to_ascii_lowercase())
+            {
+                if !matches!(
+                    name.as_str(),
+                    "omnimouse.exe" | "sentinel-control.exe" | "applicationframehost.exe" | "textinputhost.exe" | "shellexperiencehost.exe" | "startmenuexperiencehost.exe" | "searchhost.exe"
+                ) {
+                    let set = &mut *(lparam as *mut BTreeSet<String>);
+                    set.insert(name);
+                }
+            }
+        }
+        1
+    }
+
+    let mut set = BTreeSet::<String>::new();
+    unsafe {
+        EnumWindows(Some(cb), &mut set as *mut BTreeSet<String> as LPARAM);
+    }
+    set.into_iter().collect()
+}

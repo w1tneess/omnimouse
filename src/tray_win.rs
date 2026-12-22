@@ -13,9 +13,9 @@ use windows_sys::Win32::UI::Shell::{
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
     DispatchMessageW, GetCursorPos, GetMessageW, LoadIconW, PostMessageW, PostQuitMessage,
-    RegisterClassW, SetForegroundWindow, TrackPopupMenu, TranslateMessage, MF_SEPARATOR,
-    MF_STRING, MSG, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_RETURNCMD, WM_APP, WM_CLOSE,
-    WM_DESTROY, WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSW,
+    RegisterClassW, SetForegroundWindow, TrackPopupMenu, TranslateMessage, MF_CHECKED,
+    MF_SEPARATOR, MF_STRING, MF_UNCHECKED, MSG, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_RETURNCMD,
+    WM_APP, WM_CLOSE, WM_DESTROY, WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSW,
 };
 
 const WM_TRAY_CALLBACK: u32 = WM_APP + 42;
@@ -24,18 +24,23 @@ const WM_TRAY_BALLOON: u32 = WM_APP + 44;
 
 const MENU_OPEN: usize = 1001;
 const MENU_REFRESH: usize = 1002;
-const MENU_EXIT: usize = 1003;
+const MENU_LED_OFF: usize = 1003;
+const MENU_EXIT: usize = 1004;
+const MENU_PROFILE_BASE: usize = 2000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayAction {
     OpenWindow,
     RefreshStatus,
+    SwitchProfile(usize),
+    LedOff,
     ExitApp,
 }
 
 static GLOBAL_TX: Mutex<Option<Sender<TrayAction>>> = Mutex::new(None);
 static GLOBAL_TIP: Mutex<Option<String>> = Mutex::new(None);
 static GLOBAL_BALLOON: Mutex<Option<(String, String)>> = Mutex::new(None);
+static GLOBAL_PROFILES: Mutex<(Vec<String>, usize)> = Mutex::new((Vec::new(), 0));
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
@@ -167,6 +172,12 @@ impl TrayHandle {
         }
     }
 
+    pub fn set_profiles(&self, names: Vec<String>, active_idx: usize) {
+        if let Ok(mut g) = GLOBAL_PROFILES.lock() {
+            *g = (names, active_idx);
+        }
+    }
+
     pub fn notify_low_battery(&self, title: String, body: String) {
         if !self.active {
             return;
@@ -223,9 +234,22 @@ unsafe extern "system" fn tray_wndproc(
                 let menu = CreatePopupMenu();
                 let open_lbl = wide("Open OmniMouse");
                 let ref_lbl = wide("Refresh status");
+                let led_lbl = wide("LED off (save battery)");
                 let exit_lbl = wide("Exit completely");
                 AppendMenuW(menu, MF_STRING, MENU_OPEN, open_lbl.as_ptr());
                 AppendMenuW(menu, MF_STRING, MENU_REFRESH, ref_lbl.as_ptr());
+                AppendMenuW(menu, MF_STRING, MENU_LED_OFF, led_lbl.as_ptr());
+                let profiles_snap = GLOBAL_PROFILES.lock().ok().map(|g| (g.0.clone(), g.1));
+                if let Some((names, active)) = profiles_snap {
+                    if !names.is_empty() {
+                        AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
+                        for (i, n) in names.iter().take(10).enumerate() {
+                            let lbl = wide(&format!("{}. {}", i + 1, n));
+                            let flags = MF_STRING | if i == active { MF_CHECKED } else { MF_UNCHECKED };
+                            AppendMenuW(menu, flags, MENU_PROFILE_BASE + i, lbl.as_ptr());
+                        }
+                    }
+                }
                 AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
                 AppendMenuW(menu, MF_STRING, MENU_EXIT, exit_lbl.as_ptr());
 
@@ -248,7 +272,11 @@ unsafe extern "system" fn tray_wndproc(
                         match cmd {
                             MENU_OPEN => { let _ = tx.send(TrayAction::OpenWindow); }
                             MENU_REFRESH => { let _ = tx.send(TrayAction::RefreshStatus); }
+                            MENU_LED_OFF => { let _ = tx.send(TrayAction::LedOff); }
                             MENU_EXIT => { let _ = tx.send(TrayAction::ExitApp); }
+                            c if c >= MENU_PROFILE_BASE && c < MENU_PROFILE_BASE + 10 => {
+                                let _ = tx.send(TrayAction::SwitchProfile(c - MENU_PROFILE_BASE));
+                            }
                             _ => {}
                         }
                     }

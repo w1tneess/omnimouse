@@ -2,6 +2,25 @@
 
 All notable changes to OmniMouse (formerly Sentinel Control) are documented in this file.
 
+## [1.0.4] - 2026-12-22
+
+### Added
+- **Running-app picker for auto-switch rules:** Click **Pick running app…** in *Windows & HID* to choose any visible open desktop `.exe` (via on-demand Win32 `EnumWindows`, zero background polling).
+- **System tray quick actions:** Right-click the opt-in tray icon to switch profiles (`1–5`, active profile checked) or turn **LED off (save battery)** immediately without opening the main window.
+- **Faster daily workflows:**
+  - **Mouse-wheel DPI stepping** directly over the hero stage DPI pill.
+  - **`Enter` key submits** profile rename and auto-switch executable rule inputs.
+  - **Copy to next** profile button for cloning tweaks quickly.
+  - **Click-to-copy hex frames** in the *Raw HID packet inspector* + **Copy HID JSON** in universal mode.
+  - **Open config folder** (`%APPDATA%\omnimouse`) and **Windows Settings** (`ms-settings:mousetouchpad`) shortcuts.
+  - **Upgraded `Ctrl+K` Command Palette:** Switch connected mice, switch active DPI stages (`S1`–`S6`), adjust `DPI + / −`, toggle auto-apply, toggle tray mode, and open config folder / Windows Settings.
+  - **`Ctrl+R` shortcut** to rescan devices & refresh status (preventing accidental WebView reload).
+  - **Persistent UI memory:** Remembers your last active tab and collapsed sidebar state across launches.
+  - Auto-resetting **Double-click test pad** feedback.
+
+### Fixed
+- **Universal-mode badge leak:** Stopped Sentinel's 450 ms background `renderStatus()` tick from overwriting `#badge-model`, `#badge-sleep`, and `#badge-offline` while viewing a non-Sentinel mouse, aligned the `Copy HID JSON` button style, and shortened the universal sidebar metadata label so it doesn't truncate.
+
 ## [1.0.3] - 2026-12-22
 
 ### Changed

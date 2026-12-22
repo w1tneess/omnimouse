@@ -9,10 +9,10 @@ mod tray_win;
 mod win_mouse;
 
 use hid_generic::{enumerate_all_hid, GenericHidManager};
-use hid_win::{active_foreground_exe, HidBridge, HidCommand, HidEvent};
+use hid_win::{active_foreground_exe, list_running_apps, HidBridge, HidCommand, HidEvent};
 use profile::{
-    export_state_json, import_all_official_profiles, import_state_json, load_state, save_state,
-    AppState, MouseProfile,
+    app_state_path, export_state_json, import_all_official_profiles, import_state_json, load_state,
+    save_state, AppState, MouseProfile,
 };
 use protocol::{InputEvent, MacroDef};
 use serde::Deserialize;
@@ -89,6 +89,9 @@ enum IpcMessage {
     UploadMacro { #[serde(rename = "macro")] macro_def: MacroDef },
     ReloadWinMouse,
     ApplyWinMouse { win_mouse: WinMouseSettings },
+    ListRunningApps,
+    OpenConfigFolder,
+    OpenWinMouseSettings,
 }
 
 fn build_app_icon() -> Option<Icon> {
@@ -202,7 +205,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app_state = Rc::new(RefCell::new(initial_state));
 
     let mut tray = if initial_tray_on {
-        TrayHandle::start(format_tray_tip(&bridge.snapshot()))
+        let t = TrayHandle::start(format_tray_tip(&bridge.snapshot()));
+        {
+            let st = app_state.borrow();
+            t.set_profiles(st.profiles.iter().map(|p| p.name.clone()).collect(), st.active_profile);
+        }
+        t
     } else {
         TrayHandle::inactive()
     };
@@ -264,6 +272,48 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             window.set_focus();
                         }
                         TrayAction::RefreshStatus => bridge.send(HidCommand::QueryStatus),
+                        TrayAction::SwitchProfile(pi) => {
+                            let prof_opt = {
+                                let mut st = app_state.borrow_mut();
+                                if pi < st.profiles.len() {
+                                    st.active_profile = pi;
+                                    let _ = save_state(&st);
+                                    Some((st.profiles[pi].clone(), st.profiles.iter().map(|p| p.name.clone()).collect::<Vec<_>>()))
+                                } else {
+                                    None
+                                }
+                            };
+                            if let Some((profile, names)) = prof_opt {
+                                tray.set_profiles(names, pi);
+                                bridge.send(HidCommand::ApplyProfile(profile));
+                                push_js(&webview, &json!({
+                                    "type": "auto_switched",
+                                    "profile_index": pi,
+                                    "exe": "tray menu",
+                                }));
+                            }
+                        }
+                        TrayAction::LedOff => {
+                            let prof_opt = {
+                                let mut st = app_state.borrow_mut();
+                                let idx = st.active_profile;
+                                if let Some(p) = st.profiles.get_mut(idx) {
+                                    p.lighting.mode = protocol::LightingMode::Off;
+                                    let cloned = p.clone();
+                                    let _ = save_state(&st);
+                                    Some(cloned)
+                                } else {
+                                    None
+                                }
+                            };
+                            if let Some(p) = prof_opt {
+                                bridge.send(HidCommand::ApplyLighting(p));
+                                push_js(&webview, &json!({
+                                    "type": "imported_profiles",
+                                    "state": &*app_state.borrow(),
+                                }));
+                            }
+                        }
                         TrayAction::ExitApp => {
                             ghid.close_all();
                             tray.stop();
@@ -467,10 +517,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             push_js(&webview, &json!({ "type": "toast", "ok": false, "message": e }));
                         }
                         *app_state.borrow_mut() = state;
+                        {
+                            let st = app_state.borrow();
+                            tray.set_profiles(st.profiles.iter().map(|p| p.name.clone()).collect(), st.active_profile);
+                        }
                         // Dynamically toggle Win32 tray icon when user flips setting
                         if want_tray && !tray.is_active() {
                             let tip = format_tray_tip(&bridge.snapshot());
                             tray = TrayHandle::start(tip.clone());
+                            let st = app_state.borrow();
+                            tray.set_profiles(st.profiles.iter().map(|p| p.name.clone()).collect(), st.active_profile);
                             last_tray_tip = tip;
                         } else if !want_tray && tray.is_active() {
                             tray.stop();
@@ -578,6 +634,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         Ok(()) => push_js(&webview, &json!({ "type": "toast", "ok": true, "message": "Windows mouse settings updated" })),
                         Err(e) => push_js(&webview, &json!({ "type": "toast", "ok": false, "message": e })),
                     },
+                    IpcMessage::ListRunningApps => {
+                        let apps = list_running_apps();
+                        push_js(&webview, &json!({ "type": "running_apps", "apps": apps }));
+                    }
+                    IpcMessage::OpenConfigFolder => {
+                        let p = app_state_path();
+                        let dir = p.parent().unwrap_or(std::path::Path::new("."));
+                        let _ = std::fs::create_dir_all(dir);
+                        let _ = std::process::Command::new("explorer.exe").arg(dir).spawn();
+                    }
+                    IpcMessage::OpenWinMouseSettings => {
+                        let _ = std::process::Command::new("explorer.exe")
+                            .arg("ms-settings:mousetouchpad")
+                            .spawn();
+                    }
                 }
             }
             _ => {}

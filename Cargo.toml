@@ -1,6 +1,6 @@
 [package]
 name = "omnimouse"
-version = "1.0.3"
+version = "1.0.4"
 edition = "2021"
 description = "Universal native Rust Windows mouse control studio — 65+ brands via OpenMouse + verified Cosmic Byte Sentinel (M019)"
 license = "AGPL-3.0-or-later"

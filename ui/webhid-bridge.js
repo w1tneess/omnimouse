@@ -259,7 +259,7 @@
         vendorId: dev.vendorId,
         productId: dev.productId,
         badge: "Universal",
-        subtitle: `${vidPid} · OS Controls`,
+        subtitle: `${vidPid} · OS`,
         device: dev,
         score: 0,
         interfaces: devices.filter((d) => physicalInterfaceKey(d) === gKey).map((d) => d._info),

@@ -173,13 +173,27 @@
     }
   }
 
+  async function copyHidDiagnostics(entry) {
+    try {
+      const all = await window.__omniHid.listRaw();
+      const subset = entry?.vendorId
+        ? all.filter((d) => d.vendorId === entry.vendorId && d.productId === entry.productId)
+        : all;
+      const payload = JSON.stringify({ app: "OmniMouse", version: "1.0.4", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
+      await navigator.clipboard.writeText(payload);
+      if (typeof showToast === "function") showToast(`Copied ${subset.length} HID descriptor(s) to clipboard`, true);
+    } catch (e) {
+      if (typeof showToast === "function") showToast(`Copy failed: ${e.message || e}`, false);
+    }
+  }
+
   async function exportHidDiagnostics(entry) {
     try {
       const all = await window.__omniHid.listRaw();
       const subset = entry?.vendorId
         ? all.filter((d) => d.vendorId === entry.vendorId && d.productId === entry.productId)
         : all;
-      const payload = JSON.stringify({ app: "OmniMouse", version: "1.0.3", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
+      const payload = JSON.stringify({ app: "OmniMouse", version: "1.0.4", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -226,7 +240,8 @@
             el("div", { class: "btn-row wrap top-gap" }, [
               el("button", { class: "om-btn is-sm is-primary", text: "Windows mouse controls", onclick: () => window.setPage("system") }),
               el("button", { class: "om-btn is-sm", text: "Polling oscilloscope", onclick: () => window.setPage("performance") }),
-              el("button", { class: "om-btn is-sm", text: "Export HID diagnostics", onclick: () => exportHidDiagnostics(entry) }),
+              el("button", { class: "om-btn is-sm", text: "Export HID JSON", onclick: () => exportHidDiagnostics(entry) }),
+              el("button", { class: "om-btn is-sm", text: "Copy HID JSON", onclick: () => copyHidDiagnostics(entry) }),
             ]),
           ]),
           el("div", { class: "panel" }, [
@@ -477,7 +492,10 @@
           el("h2", { text: "Driver info & tools" }),
           el("p", { text: (st?.ui || st?.uiHints)?.statusNote || "Powered by @openmouse/protocol (AGPL-3.0) over native Win32 HID." }),
         ]),
-        el("button", { class: "om-btn is-sm", text: "Export HID JSON", onclick: () => exportHidDiagnostics(entry) }),
+        el("div", { class: "btn-row" }, [
+          el("button", { class: "om-btn is-sm", text: "Copy JSON", onclick: () => copyHidDiagnostics(entry) }),
+          el("button", { class: "om-btn is-sm", text: "Export HID JSON", onclick: () => exportHidDiagnostics(entry) }),
+        ]),
       ]),
     ]));
 
@@ -608,5 +626,12 @@
     setTimeout(() => scanAllDevices(true), 400);
   });
 
-  window.__omniStudio = { scanAllDevices, selectDevice, exportHidDiagnostics };
+  window.__omniStudio = {
+    scanAllDevices,
+    selectDevice,
+    exportHidDiagnostics,
+    copyHidDiagnostics,
+    getDevices: () => omniState.devices.map((d) => ({ id: d.id, name: d.name, brand: d.brand, kind: d.kind })),
+    getActiveId: () => omniState.activeId,
+  };
 })();

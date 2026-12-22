@@ -18,7 +18,7 @@
         </div>
         <div class="brand-text">
           <span class="brand-title">OmniMouse</span>
-          <span class="brand-sub">v1.0.3 · 65+ brands</span>
+          <span class="brand-sub">v1.0.4 · 65+ brands</span>
         </div>
         <button class="icon-btn sidebar-toggle" id="sidebar-toggle" title="Collapse sidebar (Ctrl+B)" aria-label="Collapse sidebar">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -289,6 +289,7 @@
                 <div class="btn-row wrap" id="profile-actions">
                   <input type="text" class="om-input" id="profile-rename-input" placeholder="Profile name" aria-label="Profile name" maxlength="24" />
                   <button class="om-btn is-sm" id="btn-rename-profile">Rename</button>
+                  <button class="om-btn is-sm" id="btn-copy-profile" title="Copy current settings into the next profile slot">Copy to next</button>
                   <button class="om-btn is-sm" id="btn-import-psf">Import .psf</button>
                   <button class="om-btn is-sm" id="btn-export-json">Export JSON</button>
                   <button class="om-btn is-sm" id="btn-import-json">Import JSON</button>
@@ -660,6 +661,8 @@
                 <div class="btn-row wrap">
                   <button class="om-btn is-sm" id="btn-sys-export-json">Export JSON backup</button>
                   <button class="om-btn is-sm" id="btn-sys-import-json">Import JSON backup</button>
+                  <button class="om-btn is-sm" id="btn-open-config">Open config folder</button>
+                  <button class="om-btn is-sm is-ghost" id="btn-open-win-settings">Windows Settings</button>
                 </div>
               </div>
 
@@ -682,6 +685,13 @@
                     <select class="om-select" id="rule-profile-sel"></select>
                   </label>
                   <button class="om-btn is-sm" id="btn-add-rule" style="align-self:flex-end;height:32px">Add rule</button>
+                </div>
+                <div class="btn-row wrap top-gap" id="running-apps-row">
+                  <button class="om-btn is-sm is-ghost" id="btn-pick-running">Pick running app…</button>
+                  <div class="select-wrap hidden" id="running-app-wrap">
+                    <select class="om-select mono" id="running-app-select" aria-label="Choose a running executable"></select>
+                    <svg class="select-caret" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </div>
                 </div>
                 <div class="hid-list top-gap" id="app-rules-list"></div>
               </div>

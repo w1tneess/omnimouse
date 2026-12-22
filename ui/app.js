@@ -1,4 +1,4 @@
-/* OmniMouse v1.0.3 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
+/* OmniMouse v1.0.4 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
 
 const escHtml = (v) => String(v ?? "")
   .replace(/&/g, "&amp;")
@@ -487,9 +487,12 @@ function renderStatus() {
   }
 
   document.getElementById("sb-meta").textContent = st ? `${st.model_tag} · ${sensorName(st.sensor_code)}` : "248A:5B2F · Waiting";
-  document.getElementById("badge-model").textContent = st ? `${st.model_tag} · ${sensorName(st.sensor_code)}` : "M019 · PMW3325";
-  document.getElementById("badge-sleep").classList.toggle("hidden", !(connected && st && !st.linked));
-  document.getElementById("badge-offline").classList.toggle("hidden", connected);
+  const isUni = document.getElementById("shell")?.classList.contains("is-universal");
+  if (!isUni) {
+    document.getElementById("badge-model").textContent = st ? `${st.model_tag} · ${sensorName(st.sensor_code)}` : "M019 · PMW3325";
+    document.getElementById("badge-sleep").classList.toggle("hidden", !(connected && st && !st.linked));
+    document.getElementById("badge-offline").classList.toggle("hidden", connected);
+  }
 
   const prof = activeProfile();
   if (prof) {
@@ -1069,14 +1072,27 @@ function renderSystemLive() {
   if (!state.logs.length) {
     log.innerHTML = `<span class="setting-desc">No packets logged yet.</span>`;
   } else {
-    log.innerHTML = state.logs.slice(-80).map((e) => `
-      <div class="log-row">
+    log.innerHTML = state.logs.slice(-80).map((e, i) => `
+      <div class="log-row ${e.hex ? "is-copyable" : ""}" data-lidx="${i}" ${e.hex ? `title="Click to copy hex frame"` : ""}>
         <span style="color:var(--text-4)">${escHtml(e.timestamp)}</span>
         <span class="log-dir ${escHtml(e.direction)}">${escHtml(e.direction)}</span>
         <span style="color:var(--text-1)">${escHtml(e.summary)}</span>
         ${e.hex ? `<div class="log-hex">${escHtml(e.hex)}</div>` : ""}
       </div>
     `).join("");
+    const slice = state.logs.slice(-80);
+    log.querySelectorAll(".log-row.is-copyable").forEach((row) => {
+      row.onclick = async () => {
+        const entry = slice[parseInt(row.dataset.lidx, 10)];
+        if (!entry?.hex) return;
+        try {
+          await navigator.clipboard.writeText(entry.hex);
+          showToast("Copied raw HID hex frame", true);
+        } catch {
+          showToast("Clipboard unavailable", false);
+        }
+      };
+    });
     log.scrollTop = log.scrollHeight;
   }
 }
@@ -1136,6 +1152,7 @@ function drawPollingCanvas() {
 /* Navigation & Wiring */
 function setPage(page) {
   state.page = page;
+  if (page !== "universal") localStorage.setItem("omnimouse_last_page", page);
   document.querySelectorAll(".nav-item").forEach((n) => {
     const active = n.dataset.page === page;
     n.classList.toggle("is-active", active);
@@ -1174,6 +1191,17 @@ window.__sentinelReceive = (msg) => {
   } else if (msg.type === "win_mouse") {
     state.win = msg.win_mouse;
     renderSystemPage();
+  } else if (msg.type === "running_apps") {
+    const wrap = document.getElementById("running-app-wrap");
+    const sel = document.getElementById("running-app-select");
+    const apps = msg.apps || [];
+    if (!apps.length) {
+      showToast("No other desktop app windows detected", false);
+      return;
+    }
+    sel.innerHTML = `<option value="">Choose an open app…</option>` + apps.map((a) => `<option value="${escHtml(a)}">${escHtml(a)}</option>`).join("");
+    wrap.classList.remove("hidden");
+    sel.focus();
   } else if (msg.type === "imported_profiles") {
     state.app = msg.state;
     state.lastSavedSnapshot = JSON.stringify(msg.state);
@@ -1239,6 +1267,14 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   document.getElementById("ov-dpi-minus").onclick = () => stepDpi(-1);
   document.getElementById("ov-dpi-plus").onclick = () => stepDpi(1);
+  const dpiStepper = document.querySelector(".stage-dpi-stepper");
+  if (dpiStepper) {
+    dpiStepper.title = "Click − / + or scroll wheel to adjust DPI";
+    dpiStepper.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      stepDpi(e.deltaY < 0 ? 1 : -1);
+    }, { passive: false });
+  }
 
   // Command Palette (Ctrl+K) & Keyboard shortcuts
   const cmdBackdrop = document.getElementById("cmd-backdrop");
@@ -1257,14 +1293,33 @@ document.addEventListener("DOMContentLoaded", () => {
       { label: "Import JSON backup", group: "Backup", run: triggerImportJson },
       { label: "Refresh mouse status (0x20)", group: "Action", run: () => send("query_status") },
       { label: "Wake / ping mouse (0x0F)", group: "Action", run: () => send("ping") },
-      { label: "Rescan HID devices", group: "Action", run: () => send("rescan") },
+      { label: "Rescan HID devices", group: "Action", run: () => { send("rescan"); window.__omniStudio?.scanAllDevices?.(false); } },
+      { label: "Open config folder (%APPDATA%\\omnimouse)", group: "System", run: () => send("open_config_folder") },
+      { label: "Open Windows Mouse Settings", group: "System", run: () => send("open_win_mouse_settings") },
+      { label: "Toggle minimize to system tray", group: "System", run: () => { if (state.app) { state.app.tray_mode = !state.app.tray_mode; send("save_state", { state: state.app }); renderSystemPage(); showToast(state.app.tray_mode ? "Tray mode enabled" : "Tray mode disabled", true); } } },
       { label: "Import official Sentinel .psf profiles", group: "Action", run: () => send("import_official_profiles") },
-      { label: "Toggle compact sidebar", group: "View", run: () => document.getElementById("shell").classList.toggle("is-collapsed") },
+      { label: "Toggle compact sidebar", group: "View", run: () => { const c = document.getElementById("shell").classList.toggle("is-collapsed"); localStorage.setItem("omnimouse_sidebar_collapsed", c ? "1" : "0"); } },
       ...[["overview","Overview"],["dpi","DPI stages"],["lighting","LED lighting"],["performance","Performance"],["buttons","Buttons"],["macros","Macros"],["system","Windows & HID"]].map(([id, name]) => ({
         label: `Go to ${name}`, group: "Page", run: () => setPage(id),
       })),
     ];
+    const devs = window.__omniStudio?.getDevices?.() || [];
+    devs.forEach((d) => list.push({
+      label: `Switch mouse: ${d.name}`, group: "Device",
+      run: () => window.__omniStudio?.selectDevice?.(d.id),
+    }));
     if (p) {
+      list.push({ label: "DPI +1 step", group: "DPI", run: () => stepDpi(1) });
+      list.push({ label: "DPI −1 step", group: "DPI", run: () => stepDpi(-1) });
+      list.push({ label: state.app.auto_apply ? "Disable auto-apply" : "Enable auto-apply", group: "Action", run: () => { state.app.auto_apply = !state.app.auto_apply; send("save_state", { state: state.app }); renderAll(); } });
+      p.dpi.stages.forEach((st, i) => {
+        if (st.enabled) {
+          list.push({
+            label: `Active DPI stage S${i + 1} (${st.dpi} DPI)`, group: "DPI",
+            run: () => { p.dpi.active_stage = i; markDirty({ type: "apply_dpi", profile: p }); renderAll(); },
+          });
+        }
+      });
       [125,250,500,1000].forEach((hz) => list.push({
         label: `Set polling rate to ${hz} Hz`, group: "Performance",
         run: () => { p.polling_hz = hz; markDirty({ type: "apply_polling", hz }); renderAll(); },
@@ -1360,7 +1415,20 @@ document.addEventListener("DOMContentLoaded", () => {
       else saveAndExit();
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") { e.preventDefault(); document.getElementById("shell").classList.toggle("is-collapsed"); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r") {
+      e.preventDefault();
+      send("rescan");
+      send("query_status");
+      window.__omniStudio?.scanAllDevices?.(false);
+      showToast("Rescanned devices & refreshed status", true);
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+      e.preventDefault();
+      const collapsed = document.getElementById("shell").classList.toggle("is-collapsed");
+      localStorage.setItem("omnimouse_sidebar_collapsed", collapsed ? "1" : "0");
+      return;
+    }
     if (e.key === "Escape" && !cmdBackdrop.classList.contains("hidden")) { closeCmd(); return; }
     const tag = (e.target.tagName || "").toLowerCase();
     if (!e.ctrlKey && !e.metaKey && !e.altKey && tag !== "input" && tag !== "select" && tag !== "textarea" && !e.target.isContentEditable && cmdBackdrop.classList.contains("hidden")) {
@@ -1390,7 +1458,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // Nav
   document.querySelectorAll(".nav-item").forEach((n) => n.onclick = () => setPage(n.dataset.page));
   document.querySelectorAll("[data-goto]").forEach((b) => b.onclick = () => setPage(b.dataset.goto));
-  document.getElementById("sidebar-toggle").onclick = () => document.getElementById("shell").classList.toggle("is-collapsed");
+  document.getElementById("sidebar-toggle").onclick = () => {
+    const collapsed = document.getElementById("shell").classList.toggle("is-collapsed");
+    localStorage.setItem("omnimouse_sidebar_collapsed", collapsed ? "1" : "0");
+  };
 
   // Topbar & pending bar
   document.getElementById("profile-select").onchange = (e) => {
@@ -1441,7 +1512,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.app.fallback_profile = parseInt(e.target.value, 10);
     send("save_state", { state: state.app });
   };
-  document.getElementById("btn-add-rule").onclick = () => {
+  const addAppRule = () => {
     const exe = document.getElementById("rule-exe-in").value.trim().toLowerCase();
     const idx = parseInt(document.getElementById("rule-profile-sel").value, 10);
     if (!exe) { showToast("Enter an executable name like cs2.exe", false); return; }
@@ -1452,6 +1523,17 @@ document.addEventListener("DOMContentLoaded", () => {
     send("save_state", { state: state.app }); renderSystemPage();
     showToast(`Added rule: ${exe} → ${state.app.profiles[idx]?.name}`, true);
   };
+  document.getElementById("btn-add-rule").onclick = addAppRule;
+  document.getElementById("rule-exe-in").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addAppRule(); } };
+  document.getElementById("btn-pick-running").onclick = () => send("list_running_apps");
+  document.getElementById("running-app-select").onchange = (e) => {
+    if (e.target.value) {
+      document.getElementById("rule-exe-in").value = e.target.value;
+      e.target.value = "";
+    }
+  };
+  document.getElementById("btn-open-config").onclick = () => send("open_config_folder");
+  document.getElementById("btn-open-win-settings").onclick = () => send("open_win_mouse_settings");
   document.getElementById("btn-pending-discard").onclick = () => {
     if (state.lastSavedSnapshot) {
       state.app = JSON.parse(state.lastSavedSnapshot);
@@ -1500,10 +1582,25 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Profile rename / import / reset
-  document.getElementById("btn-rename-profile").onclick = () => {
+  const renameProfile = () => {
     const v = document.getElementById("profile-rename-input").value.trim();
     if (!v) return;
     activeProfile().name = v; send("save_state", { state: state.app }); renderAll(); showToast(`Renamed profile to "${v}"`);
+  };
+  document.getElementById("btn-rename-profile").onclick = renameProfile;
+  document.getElementById("profile-rename-input").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); renameProfile(); } };
+  document.getElementById("btn-copy-profile").onclick = () => {
+    if (!state.app || state.app.profiles.length < 2) return;
+    const srcIdx = state.app.active_profile;
+    const dstIdx = (srcIdx + 1) % state.app.profiles.length;
+    const dstName = state.app.profiles[dstIdx].name;
+    const copy = JSON.parse(JSON.stringify(state.app.profiles[srcIdx]));
+    copy.name = dstName;
+    state.app.profiles[dstIdx] = copy;
+    state.app.active_profile = dstIdx;
+    markDirty({ type: "apply_profile", profile: copy });
+    renderAll();
+    showToast(`Copied "${state.app.profiles[srcIdx].name}" → "${dstName}"`, true);
   };
   document.getElementById("btn-import-psf").onclick = () => send("import_official_profiles");
   let resetArmed = false;
@@ -1631,16 +1728,21 @@ document.addEventListener("DOMContentLoaded", () => {
   wd.oninput = () => { state.win.double_click_ms = parseInt(wd.value, 10); setRangeFill(wd); document.getElementById("win-dbl-readout").textContent = `${state.win.double_click_ms} ms`; };
   document.getElementById("btn-reload-win").onclick = () => send("reload_win_mouse");
   document.getElementById("btn-apply-win").onclick = () => send("apply_win_mouse", { win_mouse: state.win });
+  let dblResetTimer = null;
   document.getElementById("btn-dbl-test").onclick = (e) => {
+    const btn = e.currentTarget;
+    if (dblResetTimer) clearTimeout(dblResetTimer);
     const now = performance.now();
     if (state.dblLast > 0 && now - state.dblLast <= 1400) {
       const ms = Math.round(now - state.dblLast);
       const ok = ms <= state.win.double_click_ms;
-      e.target.textContent = ok ? `Detected · ${ms} ms` : `Too slow · ${ms} ms`;
+      btn.textContent = ok ? `Detected · ${ms} ms` : `Too slow · ${ms} ms`;
       state.dblLast = 0;
+      dblResetTimer = setTimeout(() => { btn.textContent = "Double-click test pad"; }, 2200);
     } else {
       state.dblLast = now;
-      e.target.textContent = "Click again…";
+      btn.textContent = "Click again…";
+      dblResetTimer = setTimeout(() => { state.dblLast = 0; btn.textContent = "Double-click test pad"; }, 1600);
     }
   };
 
@@ -1651,6 +1753,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (document.hidden && ledRaf) { cancelAnimationFrame(ledRaf); ledRaf = 0; }
     else if (!document.hidden && !prefersReducedMotion.matches && !ledRaf) ledRaf = requestAnimationFrame(animateLeds);
   });
+  if (localStorage.getItem("omnimouse_sidebar_collapsed") === "1") {
+    document.getElementById("shell").classList.add("is-collapsed");
+  }
+  const savedPage = localStorage.getItem("omnimouse_last_page");
+  if (savedPage && ["overview","dpi","lighting","performance","buttons","macros","system"].includes(savedPage)) {
+    setPage(savedPage);
+  }
   applyTheme(state.uiTheme);
   initAsciiField();
   if (prefersReducedMotion.matches) renderLedFrame(performance.now());
