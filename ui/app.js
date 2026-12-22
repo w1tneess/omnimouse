@@ -1,4 +1,4 @@
-/* OmniMouse v1.1.0 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
+/* OmniMouse v1.1.1 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
 
 const escHtml = (v) => String(v ?? "")
   .replace(/&/g, "&amp;")
@@ -29,12 +29,13 @@ const LIGHTING_MODES = [
 ];
 
 const THEMES = [
-  { id: "emerald", rust: "PhosphorGreen", label: "Emerald", hex: "#5dde89" },
-  { id: "ice",     rust: "IceCyan",       label: "Ice",     hex: "#67d8ff" },
-  { id: "amber",   rust: "SignalAmber",   label: "Amber",   hex: "#f2b84b" },
-  { id: "violet",  rust: "VioletDusk",    label: "Violet",  hex: "#a78bfa" },
-  { id: "crimson", rust: "Crimson",       label: "Crimson", hex: "#ff6b6b" },
-  { id: "mono",    rust: "PhosphorGreen", label: "Mono",    hex: "#e5e8ec" },
+  { id: "glacier",  rust: "IceCyan",       label: "Glacier",  hex: "#3ec1e0" },
+  { id: "cobalt",   rust: "IceCyan",       label: "Cobalt",   hex: "#7e9dff" },
+  { id: "jade",     rust: "PhosphorGreen", label: "Jade",     hex: "#39ba92" },
+  { id: "brass",    rust: "SignalAmber",   label: "Brass",    hex: "#e0a952" },
+  { id: "iris",     rust: "VioletDusk",    label: "Iris",     hex: "#a792f6" },
+  { id: "coral",    rust: "Crimson",       label: "Coral",    hex: "#ec6d75" },
+  { id: "titanium", rust: "PhosphorGreen", label: "Titanium", hex: "#e6ebf2" },
 ];
 
 const ACTION_GROUPS = [
@@ -79,7 +80,7 @@ const state = {
   dirty: 0,
   selectedBtn: 0,
   selectedMacroSlot: null,
-  uiTheme: localStorage.getItem("sentinel_theme") || "emerald",
+  uiTheme: localStorage.getItem("omnimouse_theme") || "glacier",
   lastSavedSnapshot: null,
   tester: { intervals: [], samples: [], lastT: 0, peak: 0, events: 0, cur: 0, avg: 0, low5: 0, stability: 0, dropouts: 0, startT: 0 },
   switches: { counts: [0,0,0,0,0], lastDown: [0,0,0,0,0], chatter: [0,0,0,0,0], scrollUp: 0, scrollDown: 0 },
@@ -190,7 +191,7 @@ function showToast(message, ok = true) {
 
 function applyTheme(id) {
   state.uiTheme = id;
-  localStorage.setItem("sentinel_theme", id);
+  localStorage.setItem("omnimouse_theme", id);
   document.documentElement.classList.add("theme-switching");
   document.documentElement.dataset.theme = id;
   document.documentElement.offsetHeight; // force style flush
@@ -313,7 +314,7 @@ function initAsciiField() {
     raf = 0;
     const t = now * 0.0006;
     ctx.clearRect(0, 0, w, h);
-    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").trim() || "93 222 137";
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").trim() || "62 193 224";
     const [r, g, b] = accent.split(/\s+/).map(Number);
     ctx.font = "500 11px Cascadia Mono, Consolas, monospace";
     const gx = 20, gy = 18;
@@ -726,7 +727,7 @@ function renderLightingPage() {
       add.className = "om-btn is-sm";
       add.textContent = "+ Add color";
       add.onclick = () => {
-        const curAcc = THEMES.find((t) => t.id === state.uiTheme)?.hex || "#5dde89";
+        const curAcc = THEMES.find((t) => t.id === state.uiTheme)?.hex || "#3ec1e0";
         l.breathing_colors.push(hexToRgb(curAcc));
         markDirty({ type: "apply_lighting", profile: prof }); renderAll();
       };
@@ -1176,7 +1177,7 @@ function drawPollingCanvas() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  const acc = getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").trim() || "93 222 137";
+  const acc = getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").trim() || "62 193 224";
   const [ar, ag, ab] = acc.split(/\s+/).map(Number);
 
   const s = state.tester.samples;

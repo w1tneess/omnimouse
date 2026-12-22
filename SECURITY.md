@@ -35,14 +35,14 @@ OmniMouse is built to minimize attack surface and keep full control on your mach
   - Left-click protection on Sentinel button mapping.
   - Imported JSON backups are validated and clamped (`parse_and_validate_state_json`).
   - Macro uploads are bounded to slots `1–15`, `125` events, delays `0–4095 ms`, and safe finite-repeat mode (`1–255×`).
-- **Least-privilege installer:** `OmniMouse-Setup-1.1.0.exe` installs per-user by default without requiring administrator elevation.
+- **Least-privilege installer:** `OmniMouse-Setup-1.1.1.exe` installs per-user by default without requiring administrator elevation.
 
 ## Verifying Downloads
 
 Every release publishes `SHA256SUMS.txt` alongside `OmniMouse-Setup-<ver>.exe` and the portable `omnimouse.exe`. Verify locally in PowerShell:
 
 ```powershell
-Get-FileHash .\OmniMouse-Setup-1.1.0.exe -Algorithm SHA256
+Get-FileHash .\OmniMouse-Setup-1.1.1.exe -Algorithm SHA256
 Get-FileHash .\omnimouse.exe -Algorithm SHA256
 ```
 

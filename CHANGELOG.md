@@ -2,6 +2,13 @@
 
 All notable changes to OmniMouse (formerly Sentinel Control) are documented in this file.
 
+## [1.1.1] - 2026-12-22
+
+### Changed
+- **Refined OKLCH color system (`better-colors` audit):** Replaced the overly vivid default green (`#5dde89`, `0°` hue collision with `--ok`) with calm **Glacier** (`#3ec1e0`, `OKLCH 0.754 / 0.118 / 217°`, `8.57:1` on-accent, `9.05:1` vs canvas) harmonizing with the Kinetic Blade logo.
+- **Separated all semantic status hues (`>= 53°` from default accent):** `--ok` (`#3dbd7e`, `158°`), `--info` (`#8ba4f8`, `271°`), `--warn` (`#e0a952`, `77°`), and `--bad` (`#ec6d75`, `18°`) with paired `--*-rgb` tokens; eliminated all 12 hardcoded status `rgb(...)` literals in `ui/styles.css`.
+- **Upgraded neutral & theme ramps:** Refined cool obsidian neutrals (`--ink-0 #090a0d`, `--ground #0d0f13`, `--solid-1 #13161c`, `--text-3 #8d98a8` at `6.57:1`, `--text-4 #737d8e` raised from `2.76:1` → `4.62:1`) and 7 calmer, balanced themes (**Glacier**, **Cobalt**, **Jade**, **Brass**, **Iris**, **Coral**, **Titanium**). Legacy theme IDs remain aliased cleanly.
+
 ## [1.1.0] - 2026-12-22
 
 ### Added
