@@ -19,7 +19,7 @@ cargo test --locked
 cargo build --release --locked
 
 # Optional: rebuild embedded @openmouse/protocol bundle (pinned commit; requires Node.js + esbuild)
-git -C <path-to-OpenMouse-mouse-protocol> checkout 7f0c253cb5211d6d6485e00cd11e147901dc8fed
+git -C <path-to-OpenMouse-mouse-protocol> checkout f9aa90ba090b27fc783e6294b8452fc0e115ded9
 npx --yes esbuild --version
 node scripts\bundle-openmouse-protocol.mjs <path-to-OpenMouse-mouse-protocol>
 

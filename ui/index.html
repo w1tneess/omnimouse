@@ -18,7 +18,7 @@
         </div>
         <div class="brand-text">
           <span class="brand-title">OmniMouse</span>
-          <span class="brand-sub">v1.0.5 · 65+ brands</span>
+          <span class="brand-sub">v1.1.0 · 65+ brands</span>
         </div>
         <button class="icon-btn sidebar-toggle" id="sidebar-toggle" title="Collapse sidebar (Ctrl+B)" aria-label="Collapse sidebar">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -285,6 +285,13 @@
                   </div>
                 </div>
                 <div class="summary-chips" id="overview-summary-chips"></div>
+                <div class="batt-history-wrap hidden" id="batt-history-wrap">
+                  <div class="batt-history-head">
+                    <span class="fig-label">Battery trend</span>
+                    <span class="mono fig-meta" id="batt-history-meta">–</span>
+                  </div>
+                  <svg id="batt-history-svg" class="batt-history-svg" viewBox="0 0 360 54" preserveAspectRatio="none" role="img" aria-label="Battery percentage over time"></svg>
+                </div>
                 <div class="divider"></div>
                 <div class="btn-row wrap" id="profile-actions">
                   <input type="text" class="om-input" id="profile-rename-input" placeholder="Profile name" aria-label="Profile name" maxlength="24" />
@@ -474,20 +481,40 @@
           <div class="panel">
             <div class="panel-head">
               <div>
-                <h2>Live polling rate analyzer</h2>
-                <p>Sweep your mouse rapidly inside the canvas below to measure actual report rate (works with any mouse)</p>
+                <h2>Live polling rate analyzer (up to 8,000 Hz)</h2>
+                <p>Uses coalesced raw pointer samples to measure real report rate, stability, 5% low, and dropouts — works with any mouse</p>
               </div>
               <button class="om-btn is-sm" id="btn-reset-tester">Reset stats</button>
             </div>
-            <div class="figure-grid compact">
+            <div class="figure-grid compact tester-stats-grid">
               <div class="well-stat"><span class="fig-label">Current</span><strong class="mono" id="test-cur">0 Hz</strong></div>
               <div class="well-stat"><span class="fig-label">Average</span><strong class="mono" id="test-avg">0 Hz</strong></div>
               <div class="well-stat"><span class="fig-label">Peak</span><strong class="mono" id="test-peak">0 Hz</strong></div>
-              <div class="well-stat"><span class="fig-label">Events</span><strong class="mono" id="test-events">0</strong></div>
+              <div class="well-stat"><span class="fig-label">5% Low</span><strong class="mono" id="test-low5">0 Hz</strong></div>
+              <div class="well-stat"><span class="fig-label">Stability</span><strong class="mono" id="test-stability">–</strong></div>
+              <div class="well-stat"><span class="fig-label">Dropouts</span><strong class="mono" id="test-dropouts">0</strong></div>
             </div>
             <div class="tester-pad" id="tester-pad">
               <canvas id="polling-canvas"></canvas>
               <span class="tester-overlay" id="tester-overlay">Move your cursor in circles here to measure polling rate</span>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Switch &amp; scroll tester</h2>
+                <p>Click buttons inside the pad below or scroll your wheel — flags potential double-click chatter (&lt; 80 ms)</p>
+              </div>
+              <button class="om-btn is-sm is-ghost" id="btn-reset-switches">Reset switches</button>
+            </div>
+            <div class="switch-test-pad" id="switch-test-pad" tabindex="0" aria-label="Mouse button and scroll wheel test area">
+              <div class="switch-chip" id="sw-btn-0"><span class="fig-label">Left</span><strong class="mono" id="sw-cnt-0">0</strong><span class="sw-chatter mono hidden" id="sw-ch-0">Chatter</span></div>
+              <div class="switch-chip" id="sw-btn-2"><span class="fig-label">Right</span><strong class="mono" id="sw-cnt-2">0</strong><span class="sw-chatter mono hidden" id="sw-ch-2">Chatter</span></div>
+              <div class="switch-chip" id="sw-btn-1"><span class="fig-label">Middle</span><strong class="mono" id="sw-cnt-1">0</strong><span class="sw-chatter mono hidden" id="sw-ch-1">Chatter</span></div>
+              <div class="switch-chip" id="sw-btn-3"><span class="fig-label">Back</span><strong class="mono" id="sw-cnt-3">0</strong><span class="sw-chatter mono hidden" id="sw-ch-3">Chatter</span></div>
+              <div class="switch-chip" id="sw-btn-4"><span class="fig-label">Forward</span><strong class="mono" id="sw-cnt-4">0</strong><span class="sw-chatter mono hidden" id="sw-ch-4">Chatter</span></div>
+              <div class="switch-chip"><span class="fig-label">Scroll ↑ / ↓</span><strong class="mono" id="sw-scroll-cnt">0 / 0</strong></div>
             </div>
           </div>
         </section>

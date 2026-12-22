@@ -1,4 +1,4 @@
-/* OmniMouse v1.0.5 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
+/* OmniMouse v1.1.0 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
 
 const escHtml = (v) => String(v ?? "")
   .replace(/&/g, "&amp;")
@@ -81,7 +81,9 @@ const state = {
   selectedMacroSlot: null,
   uiTheme: localStorage.getItem("sentinel_theme") || "emerald",
   lastSavedSnapshot: null,
-  tester: { samples: [], lastT: 0, peak: 0, events: 0, cur: 0, avg: 0 },
+  tester: { intervals: [], samples: [], lastT: 0, peak: 0, events: 0, cur: 0, avg: 0, low5: 0, stability: 0, dropouts: 0, startT: 0 },
+  switches: { counts: [0,0,0,0,0], lastDown: [0,0,0,0,0], chatter: [0,0,0,0,0], scrollUp: 0, scrollDown: 0 },
+  battHistory: (() => { try { return JSON.parse(localStorage.getItem("omnimouse_batt_hist") || "[]"); } catch { return []; } })(),
   dblLast: 0,
   ledEpoch: performance.now(),
 };
@@ -481,10 +483,12 @@ function renderStatus() {
     fill.setAttribute("width", String(Math.max(1.5, (batt / 100) * 14.6)));
     const col = batt <= 20 ? "var(--bad)" : batt <= 45 ? "var(--warn)" : "var(--ok)";
     battWrap.style.color = col;
+    recordBatterySample(batt);
   } else {
     fill.setAttribute("width", "0");
     battWrap.style.color = "var(--text-4)";
   }
+  renderBatterySparkline();
 
   document.getElementById("sb-meta").textContent = st ? `${st.model_tag} · ${sensorName(st.sensor_code)}` : "248A:5B2F · Waiting";
   const isUni = document.getElementById("shell")?.classList.contains("is-universal");
@@ -1097,7 +1101,70 @@ function renderSystemLive() {
   }
 }
 
-/* Polling Rate Oscilloscope Canvas */
+function recordBatterySample(pct) {
+  const now = Date.now();
+  const hist = state.battHistory;
+  const last = hist[hist.length - 1];
+  if (!last || last.p !== pct || now - last.t >= 5 * 60 * 1000) {
+    hist.push({ t: now, p: pct });
+    if (hist.length > 48) hist.splice(0, hist.length - 48);
+    try { localStorage.setItem("omnimouse_batt_hist", JSON.stringify(hist)); } catch {}
+  }
+}
+
+function renderBatterySparkline() {
+  const wrap = document.getElementById("batt-history-wrap");
+  const svg = document.getElementById("batt-history-svg");
+  const meta = document.getElementById("batt-history-meta");
+  if (!wrap || !svg || !meta) return;
+  const hist = state.battHistory;
+  if (!hist || hist.length < 2) {
+    wrap.classList.add("hidden");
+    return;
+  }
+  wrap.classList.remove("hidden");
+  const W = 360, H = 54, padX = 4, padY = 6;
+  const minT = hist[0].t, maxT = hist[hist.length - 1].t;
+  const spanT = Math.max(1, maxT - minT);
+  const pts = hist.map((pt) => {
+    const x = padX + ((pt.t - minT) / spanT) * (W - padX * 2);
+    const y = padY + (1 - Math.max(0, Math.min(100, pt.p)) / 100) * (H - padY * 2);
+    return [x, y];
+  });
+  const lineD = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const areaD = `${lineD} L${pts[pts.length - 1][0].toFixed(1)},${(H - padY).toFixed(1)} L${pts[0][0].toFixed(1)},${(H - padY).toFixed(1)} Z`;
+  svg.innerHTML = `<defs><linearGradient id="bh-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><path d="${areaD}" fill="url(#bh-fill)"/><path d="${lineD}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${pts[pts.length - 1][0].toFixed(1)}" cy="${pts[pts.length - 1][1].toFixed(1)}" r="3.2" fill="var(--accent)"/>`;
+  const mins = Math.max(1, Math.round(spanT / 60000));
+  const spanLbl = mins >= 60 ? `${(mins / 60).toFixed(1)}h` : `${mins}m`;
+  meta.textContent = `${hist[0].p}% → ${hist[hist.length - 1].p}% · ${spanLbl} (${hist.length} pts)`;
+}
+
+/* Polling Rate Oscilloscope Canvas (ported from OpenMouse polling-stats.ts, auto-scaling up to 8000 Hz) */
+function computePollingStats(intervals) {
+  const filtered = intervals.filter((ms) => ms > 0.05 && ms <= 1000);
+  if (filtered.length < 2) {
+    return { avgHz: 0, peakHz: 0, low5Hz: 0, stability: 0, dropouts: 0 };
+  }
+  const sortedInts = [...filtered].sort((a, b) => a - b);
+  const medianInt = sortedInts[Math.floor(sortedInts.length / 2)] || 1;
+  const hzValues = filtered.map((ms) => 1000 / ms).filter((h) => h > 0 && h < 20000);
+  const sortedHz = [...hzValues].sort((a, b) => a - b);
+  const sumMs = filtered.reduce((s, v) => s + v, 0);
+  const avgHz = (filtered.length * 1000) / sumMs;
+  const medianHz = 1000 / medianInt;
+  const minValid = medianInt * 0.9;
+  const peakHz = Math.min(
+    filtered.reduce((mx, ms) => (ms >= minValid ? Math.max(mx, 1000 / ms) : mx), 0),
+    medianHz
+  ) || medianHz;
+  const low5Hz = sortedHz[Math.max(0, Math.floor(sortedHz.length * 0.05))] || 0;
+  const tol = medianInt * 0.5;
+  const inBand = filtered.filter((ms) => ms >= medianInt - tol && ms <= medianInt + tol).length;
+  const stability = (inBand / filtered.length) * 100;
+  const dropouts = filtered.filter((ms) => ms > medianInt * 2.5).length;
+  return { avgHz, peakHz, low5Hz, stability, dropouts };
+}
+
 function drawPollingCanvas() {
   const c = document.getElementById("polling-canvas");
   if (!c) return;
@@ -1112,24 +1179,28 @@ function drawPollingCanvas() {
   const acc = getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").trim() || "93 222 137";
   const [ar, ag, ab] = acc.split(/\s+/).map(Number);
 
-  [250, 500, 1000].forEach((ref) => {
-    const y = h - (ref / 1200) * (h - 20) - 10;
+  const s = state.tester.samples;
+  const maxObs = s.length ? Math.max(...s) : 1000;
+  const ceiling = maxObs > 4400 ? 8800 : maxObs > 2200 ? 4400 : maxObs > 1200 ? 2200 : 1200;
+  const refs = ceiling === 8800 ? [1000, 4000, 8000] : ceiling === 4400 ? [1000, 2000, 4000] : ceiling === 2200 ? [500, 1000, 2000] : [250, 500, 1000];
+
+  refs.forEach((ref) => {
+    const y = h - (ref / ceiling) * (h - 20) - 10;
     ctx.strokeStyle = "rgba(214,228,240,0.08)";
     ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(46, y); ctx.lineTo(w - 10, y); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = "rgba(127,133,142,0.75)";
     ctx.font = "10px Cascadia Mono, monospace";
-    ctx.fillText(`${ref}`, 10, y + 3);
+    ctx.fillText(`${ref}`, 8, y + 3);
   });
 
-  const s = state.tester.samples;
   if (s.length >= 2) {
     document.getElementById("tester-overlay").style.opacity = "0";
     ctx.beginPath();
     s.forEach((hz, i) => {
       const x = 46 + (i / 119) * (w - 58);
-      const y = h - Math.min(1, hz / 1200) * (h - 20) - 10;
+      const y = h - Math.min(1, hz / ceiling) * (h - 20) - 10;
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
     ctx.strokeStyle = `rgb(${ar},${ag},${ab})`;
@@ -1657,36 +1728,124 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAll();
   };
 
-  // Polling analyzer
+  // High-precision Polling Analyzer (getCoalescedEvents / pointerrawupdate, up to 8000 Hz)
   const pad = document.getElementById("tester-pad");
-  pad.addEventListener("pointermove", () => {
-    const now = performance.now();
+  const handleSampleTime = (ts) => {
     const t = state.tester;
     t.events += 1;
     if (t.lastT > 0) {
-      const dt = (now - t.lastT) / 1000;
-      if (dt > 0.00025 && dt < 0.25) {
-        const hz = Math.min(2000, 1 / dt);
-        t.cur = hz;
-        if (hz > t.peak) t.peak = hz;
+      const dtMs = ts - t.lastT;
+      if (dtMs > 0.08 && dtMs < 250) {
+        t.intervals.push(dtMs);
+        if (t.intervals.length > 600) t.intervals.shift();
+        const hz = Math.min(10000, 1000 / dtMs);
         t.samples.push(hz);
         if (t.samples.length > 120) t.samples.shift();
-        t.avg = t.samples.reduce((a, b) => a + b, 0) / t.samples.length;
-        document.getElementById("test-cur").textContent = `${Math.round(t.cur)} Hz`;
-        document.getElementById("test-avg").textContent = `${Math.round(t.avg)} Hz`;
-        document.getElementById("test-peak").textContent = `${Math.round(t.peak)} Hz`;
-        document.getElementById("test-events").textContent = String(t.events);
-        drawPollingCanvas();
       }
     }
-    t.lastT = now;
-  });
+    t.lastT = ts;
+  };
+  let lastDraw = 0;
+  const onPointerSample = (ev) => {
+    const list = typeof ev.getCoalescedEvents === "function" ? ev.getCoalescedEvents() : [ev];
+    if (list && list.length) {
+      for (const ce of list) handleSampleTime(ce.timeStamp || performance.now());
+    } else {
+      handleSampleTime(ev.timeStamp || performance.now());
+    }
+    const now = performance.now();
+    if (now - lastDraw >= 32) {
+      lastDraw = now;
+      const t = state.tester;
+      const recent = t.intervals.slice(-24).filter((ms) => ms > 0.05);
+      const medLive = recent.length >= 3
+        ? recent.map((ms) => 1000 / ms).sort((a, b) => a - b)[Math.floor(recent.length / 2)]
+        : 0;
+      const st = computePollingStats(t.intervals);
+      document.getElementById("test-cur").textContent = `${Math.round(medLive || st.avgHz)} Hz`;
+      document.getElementById("test-avg").textContent = `${Math.round(st.avgHz)} Hz`;
+      document.getElementById("test-peak").textContent = `${Math.round(st.peakHz)} Hz`;
+      document.getElementById("test-low5").textContent = `${Math.round(st.low5Hz)} Hz`;
+      const stabEl = document.getElementById("test-stability");
+      if (st.avgHz > 0) {
+        stabEl.textContent = `${Math.round(st.stability)}%`;
+        stabEl.className = `mono ${st.stability >= 90 ? "is-good" : st.stability >= 70 ? "is-mid" : "is-poor"}`;
+      } else {
+        stabEl.textContent = "–";
+        stabEl.className = "mono";
+      }
+      document.getElementById("test-dropouts").textContent = String(st.dropouts);
+      drawPollingCanvas();
+    }
+  };
+  if ("onpointerrawupdate" in window) {
+    pad.addEventListener("pointerrawupdate", onPointerSample);
+  } else {
+    pad.addEventListener("pointermove", onPointerSample);
+  }
   document.getElementById("btn-reset-tester").onclick = () => {
-    state.tester = { samples: [], lastT: 0, peak: 0, events: 0, cur: 0, avg: 0 };
-    ["test-cur","test-avg","test-peak"].forEach((id) => document.getElementById(id).textContent = "0 Hz");
-    document.getElementById("test-events").textContent = "0";
+    state.tester = { intervals: [], samples: [], lastT: 0, peak: 0, events: 0, cur: 0, avg: 0, low5: 0, stability: 0, dropouts: 0, startT: 0 };
+    ["test-cur","test-avg","test-peak","test-low5"].forEach((id) => document.getElementById(id).textContent = "0 Hz");
+    const stabEl = document.getElementById("test-stability");
+    stabEl.textContent = "–";
+    stabEl.className = "mono";
+    document.getElementById("test-dropouts").textContent = "0";
     drawPollingCanvas();
   };
+
+  // Switch & Scroll Tester (works with any mouse)
+  const swPad = document.getElementById("switch-test-pad");
+  if (swPad) {
+    swPad.addEventListener("contextmenu", (e) => e.preventDefault());
+    swPad.addEventListener("pointerdown", (e) => {
+      if (e.button === 3 || e.button === 4 || e.button === 1) e.preventDefault();
+      const idx = e.button;
+      if (idx < 0 || idx > 4) return;
+      const now = performance.now();
+      const prev = state.switches.lastDown[idx];
+      state.switches.lastDown[idx] = now;
+      state.switches.counts[idx] += 1;
+      const cntEl = document.getElementById(`sw-cnt-${idx}`);
+      const chipEl = document.getElementById(`sw-btn-${idx}`);
+      const chEl = document.getElementById(`sw-ch-${idx}`);
+      if (cntEl) cntEl.textContent = String(state.switches.counts[idx]);
+      if (chipEl) chipEl.classList.add("is-pressed");
+      if (prev > 0 && now - prev < 80) {
+        state.switches.chatter[idx] += 1;
+        if (chipEl) chipEl.classList.add("has-chatter");
+        if (chEl) {
+          chEl.textContent = `Chatter (${state.switches.chatter[idx]})`;
+          chEl.classList.remove("hidden");
+        }
+      }
+    });
+    swPad.addEventListener("pointerup", (e) => {
+      document.getElementById(`sw-btn-${e.button}`)?.classList.remove("is-pressed");
+    });
+    swPad.addEventListener("pointerleave", () => {
+      for (let i = 0; i <= 4; i++) document.getElementById(`sw-btn-${i}`)?.classList.remove("is-pressed");
+    });
+    swPad.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      if (e.deltaY < 0) state.switches.scrollUp += 1;
+      else if (e.deltaY > 0) state.switches.scrollDown += 1;
+      const scEl = document.getElementById("sw-scroll-cnt");
+      if (scEl) scEl.textContent = `${state.switches.scrollUp} / ${state.switches.scrollDown}`;
+    }, { passive: false });
+    document.getElementById("btn-reset-switches").onclick = () => {
+      state.switches = { counts: [0,0,0,0,0], lastDown: [0,0,0,0,0], chatter: [0,0,0,0,0], scrollUp: 0, scrollDown: 0 };
+      for (let i = 0; i <= 4; i++) {
+        const cntEl = document.getElementById(`sw-cnt-${i}`);
+        const chipEl = document.getElementById(`sw-btn-${i}`);
+        const chEl = document.getElementById(`sw-ch-${i}`);
+        if (cntEl) cntEl.textContent = "0";
+        if (chipEl) chipEl.classList.remove("is-pressed", "has-chatter");
+        if (chEl) chEl.classList.add("hidden");
+      }
+      const scEl = document.getElementById("sw-scroll-cnt");
+      if (scEl) scEl.textContent = "0 / 0";
+    };
+  }
 
   // Custom fire key & macro bind
   document.getElementById("btn-assign-fire").onclick = () => {

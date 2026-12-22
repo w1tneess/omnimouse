@@ -2069,6 +2069,81 @@ h1, h2, h3 {
   transform: scale(0.97);
 }
 
+/* OpenMouse-inspired Battery History Sparkline & Hardware Test Suite */
+.batt-history-wrap {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+}
+.batt-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.batt-history-svg {
+  display: block;
+  width: 100%;
+  height: 52px;
+}
+
+.tester-stats-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.well-stat strong.is-good { color: var(--ok); }
+.well-stat strong.is-mid  { color: var(--warn); }
+.well-stat strong.is-poor { color: var(--bad); }
+
+.switch-test-pad {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  outline: none;
+  cursor: crosshair;
+  user-select: none;
+}
+.switch-test-pad:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.switch-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 6px;
+  border-radius: var(--r-sm);
+  background: var(--solid-1);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  transition-property: background-color, box-shadow, transform;
+  transition-duration: 120ms;
+}
+.switch-chip.is-pressed {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  transform: scale(0.96);
+}
+.switch-chip.has-chatter {
+  box-shadow: inset 0 0 0 1px rgb(255 107 107 / 0.65);
+}
+.sw-chatter {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--bad);
+}
+
+@media (max-width: 1060px) {
+  .tester-stats-grid,
+  .switch-test-pad {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .macro-slot-btn {
   flex: 1;
   min-width: 0;

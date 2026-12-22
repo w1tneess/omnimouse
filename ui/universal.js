@@ -179,7 +179,7 @@
       const subset = entry?.vendorId
         ? all.filter((d) => d.vendorId === entry.vendorId && d.productId === entry.productId)
         : all;
-      const payload = JSON.stringify({ app: "OmniMouse", version: "1.0.5", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
+      const payload = JSON.stringify({ app: "OmniMouse", version: "1.1.0", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
       await navigator.clipboard.writeText(payload);
       if (typeof showToast === "function") showToast(`Copied ${subset.length} HID descriptor(s) to clipboard`, true);
     } catch (e) {
@@ -193,7 +193,7 @@
       const subset = entry?.vendorId
         ? all.filter((d) => d.vendorId === entry.vendorId && d.productId === entry.productId)
         : all;
-      const payload = JSON.stringify({ app: "OmniMouse", version: "1.0.5", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
+      const payload = JSON.stringify({ app: "OmniMouse", version: "1.1.0", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -360,9 +360,31 @@
         slider.oninput = () => { readout.textContent = `${slider.value} DPI`; };
         slider.onchange = () => runDriverWrite(`DPI ${slider.value}`, () => cl.setDpi(parseInt(slider.value, 10)));
         card.appendChild(el("div", { class: "setting-row is-stack" }, [
-          el("div", { class: "setting-head-inline" }, [el("span", { class: "setting-title", text: "Direct DPI" }), readout]),
+          el("div", { class: "setting-head-inline" }, [el("span", { class: "setting-title", text: st.supportsSeparateDpiAxes ? "DPI (X axis)" : "Direct DPI" }), readout]),
           slider,
         ]));
+        if (st.supportsSeparateDpiAxes && typeof cl?.setDpiStageAxes === "function" && st.activeDpiStage != null) {
+          const yVal = st.dpiY || st.dpi || 800;
+          const ySlider = el("input", {
+            type: "range",
+            class: "om-range top-gap",
+            "aria-label": "Direct DPI Y axis",
+            min,
+            max,
+            step,
+            value: yVal,
+          });
+          const yReadout = el("span", { class: "mono readout-pill", text: `${yVal} DPI` });
+          ySlider.oninput = () => { yReadout.textContent = `${ySlider.value} DPI`; };
+          ySlider.onchange = () => runDriverWrite(
+            `Y DPI ${ySlider.value}`,
+            () => cl.setDpiStageAxes(st.activeDpiStage, st.dpi || parseInt(ySlider.value, 10), parseInt(ySlider.value, 10))
+          );
+          card.appendChild(el("div", { class: "setting-row is-stack" }, [
+            el("div", { class: "setting-head-inline" }, [el("span", { class: "setting-title", text: "DPI (Y axis)" }), yReadout]),
+            ySlider,
+          ]));
+        }
       }
       ws.appendChild(card);
     }
@@ -431,6 +453,18 @@
     if (st?.invertScroll != null && typeof cl?.setInvertScroll === "function") {
       hasSensorControl = true;
       sensorCard.appendChild(makeToggleRow("Invert scroll", "Reverse vertical scroll direction", st.invertScroll, (v) => runDriverWrite("Invert scroll", () => cl.setInvertScroll(v))));
+    }
+    if (st?.sleepMinutes != null && typeof cl?.setSleepTimer === "function") {
+      hasSensorControl = true;
+      const inp = el("input", { type: "number", class: "om-input mono", "aria-label": "Sleep timeout (minutes)", min: 1, max: 60, value: st.sleepMinutes, style: "width:84px" });
+      inp.onchange = () => runDriverWrite("Sleep timer", () => cl.setSleepTimer(Math.max(1, Math.min(60, parseInt(inp.value, 10) || 1))));
+      sensorCard.appendChild(el("div", { class: "setting-row" }, [el("div", { class: "setting-meta" }, [el("span", { class: "setting-title", text: "Sleep timeout (min)" })]), inp]));
+    } else if (st?.sleepSeconds != null && typeof cl?.setSleepTimeout === "function") {
+      hasSensorControl = true;
+      const mins = Math.max(1, Math.round(st.sleepSeconds / 60));
+      const inp = el("input", { type: "number", class: "om-input mono", "aria-label": "Sleep timeout (minutes)", min: 1, max: 60, value: mins, style: "width:84px" });
+      inp.onchange = () => runDriverWrite("Sleep timer", () => cl.setSleepTimeout(Math.max(60, Math.min(3600, (parseInt(inp.value, 10) || 1) * 60))));
+      sensorCard.appendChild(el("div", { class: "setting-row" }, [el("div", { class: "setting-meta" }, [el("span", { class: "setting-title", text: "Sleep timeout (min)" })]), inp]));
     }
     if (hasSensorControl) ws.appendChild(sensorCard);
 

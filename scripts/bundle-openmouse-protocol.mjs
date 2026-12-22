@@ -1,6 +1,6 @@
-// Reproducible build script for bundling @openmouse/protocol (AGPL-3.0-or-later)
+﻿// Reproducible build script for bundling @openmouse/protocol (AGPL-3.0-or-later)
 // into a single offline browser IIFE for OmniMouse's WebView2 shell.
-// Pinned upstream commit: 7f0c253cb5211d6d6485e00cd11e147901dc8fed
+// Pinned upstream commit: f9aa90ba090b27fc783e6294b8452fc0e115ded9
 //
 // Usage:
 //   node scripts/bundle-openmouse-protocol.mjs <path-to-mouse-protocol-repo>
@@ -57,7 +57,7 @@ await esbuild.build({
   target: "es2022",
   minify: true,
   banner: {
-    js: "/* Bundled from OpenMouse-Project/mouse-protocol @ 7f0c253cb5211d6d6485e00cd11e147901dc8fed — AGPL-3.0-or-later */",
+    js: "/* Bundled from OpenMouse-Project/mouse-protocol @ f9aa90ba090b27fc783e6294b8452fc0e115ded9 â€” AGPL-3.0-or-later */",
   },
   outfile: outFile,
   plugins: [{

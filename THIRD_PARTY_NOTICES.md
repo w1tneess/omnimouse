@@ -4,7 +4,7 @@ OmniMouse is licensed under the **GNU Affero General Public License v3.0 or late
 
 ## Bundled Protocol Engine
 
-- **`@openmouse/protocol` (`ui/protocol/om-protocol.js`)** — Copyright OpenMouse Project contributors, licensed under the **GNU Affero General Public License v3.0 or later** (`AGPL-3.0-or-later`). Bundled unmodified from [`OpenMouse-Project/mouse-protocol`](https://github.com/OpenMouse-Project/mouse-protocol) commit `7f0c253cb5211d6d6485e00cd11e147901dc8fed` via [`scripts/bundle-openmouse-protocol.mjs`](scripts/bundle-openmouse-protocol.mjs).
+- **`@openmouse/protocol` (`ui/protocol/om-protocol.js`)** — Copyright OpenMouse Project contributors, licensed under the **GNU Affero General Public License v3.0 or later** (`AGPL-3.0-or-later`). Bundled unmodified from [`OpenMouse-Project/mouse-protocol`](https://github.com/OpenMouse-Project/mouse-protocol) commit `f9aa90ba090b27fc783e6294b8452fc0e115ded9` via [`scripts/bundle-openmouse-protocol.mjs`](scripts/bundle-openmouse-protocol.mjs).
 
 ## Bundled Assets
 

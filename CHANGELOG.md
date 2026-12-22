@@ -2,6 +2,15 @@
 
 All notable changes to OmniMouse (formerly Sentinel Control) are documented in this file.
 
+## [1.1.0] - 2026-12-22
+
+### Added
+- **Updated `@openmouse/protocol` (`f9aa90ba090b27fc783e6294b8452fc0e115ded9`):** Pulls 6 new upstream commits from `OpenMouse-Project/mouse-protocol` including Redragon M933-ULT, Attack Shark V2 Air receiver LED/DPI lighting, ATK A9 Plus 3.0 NK behind NANO receiver, Lamzu receiver reply fix, live DPI button reporting on Logitech & Razer, and community device requests (`#471`).
+- **8,000 Hz Polling Rate Analyzer (from OpenMouse `polling-stats.ts`):** Upgrades the universal analyzer to `pointerrawupdate` / `getCoalescedEvents()` with auto-scaling Y-axis (`1K` / `2K` / `4K` / `8K`), 24-sample rolling median **Current Hz**, **Average Hz**, **Peak Hz**, **5% Low Hz**, color-coded **Stability %**, and **Dropouts**.
+- **Universal Switch & Scroll Chatter Tester:** Tests Left, Right, Middle, Back, Forward clicks live, flags potential switch double-click chatter (`< 80 ms`), and counts Scroll Up / Down notches — works with any mouse.
+- **Battery Trend Sparkline (inspired by OpenMouse `DESIGN.md`):** Logs up to 48 local battery `%` samples (`localStorage`) and renders a clean inline SVG battery-over-time chart inside Overview.
+- **Expanded Universal Driver Controls (`ui/universal.js`):** Exposes separate **DPI (Y axis)** (`setDpiStageAxes`) and **Sleep timeout (min)** (`setSleepTimer` / `setSleepTimeout`) whenever an OpenMouse driver supports them.
+
 ## [1.0.5] - 2026-12-22
 
 ### Fixed
