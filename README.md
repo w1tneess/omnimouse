@@ -26,7 +26,7 @@
 
   <br />
 
-  <img src="docs/screenshot.png" alt="OmniMouse v1.0.4 showing the Kinetic Blade logo, multi-device switcher, and live synced Cosmic Byte Sentinel studio" width="100%" />
+  <img src="docs/screenshot.png" alt="OmniMouse v1.0.5 showing the Kinetic Blade logo, mouse-only detection, and live synced Cosmic Byte Sentinel studio" width="100%" />
 
   <p><sub><em>Pure-Rust <code>wry</code> + <code>tao</code> shell · Native Win32 WebHID bridge · Offline <code>@openmouse/protocol</code> bundle · Zero Node.js at runtime</em></sub></p>
 
@@ -46,13 +46,13 @@ Formerly **Sentinel Control** — existing settings in `%APPDATA%\sentinel-contr
 
 ## Download & Install
 
-Grab **`v1.0.4`** from **[GitHub Releases](https://github.com/w1tneess/omnimouse/releases/tag/v1.0.4)**:
+Grab **`v1.0.5`** from **[GitHub Releases](https://github.com/w1tneess/omnimouse/releases/tag/v1.0.5)**:
 
 | Artifact | Best For | Details |
 | :--- | :--- | :--- |
-| **[`OmniMouse-Setup-1.0.4.exe`](https://github.com/w1tneess/omnimouse/releases/download/v1.0.4/OmniMouse-Setup-1.0.4.exe)** | Most users | Per-user Inno Setup 6 installer (no admin prompt required), Start Menu shortcut, optional Desktop shortcut, clean uninstaller. |
-| **[`omnimouse.exe`](https://github.com/w1tneess/omnimouse/releases/download/v1.0.4/omnimouse.exe)** | Portable use | Single offline executable containing the Rust HID engine, 65+ protocol drivers, fonts, and assets. |
-| **[`SHA256SUMS.txt`](https://github.com/w1tneess/omnimouse/releases/download/v1.0.4/SHA256SUMS.txt)** | Verification | SHA-256 hashes for verifying both downloads. |
+| **[`OmniMouse-Setup-1.0.5.exe`](https://github.com/w1tneess/omnimouse/releases/download/v1.0.5/OmniMouse-Setup-1.0.5.exe)** | Most users | Per-user Inno Setup 6 installer (no admin prompt required), Start Menu shortcut, optional Desktop shortcut, clean uninstaller. |
+| **[`omnimouse.exe`](https://github.com/w1tneess/omnimouse/releases/download/v1.0.5/omnimouse.exe)** | Portable use | Single offline executable containing the Rust HID engine, 65+ protocol drivers, fonts, and assets. |
+| **[`SHA256SUMS.txt`](https://github.com/w1tneess/omnimouse/releases/download/v1.0.5/SHA256SUMS.txt)** | Verification | SHA-256 hashes for verifying both downloads. |
 
 > [!NOTE]
 > Release binaries are unsigned open-source builds, so Windows SmartScreen may display an *"Unknown publisher"* warning. Verify checksums locally or see [`SECURITY.md`](SECURITY.md#smartscreen-notice).
@@ -151,7 +151,7 @@ git -C <path-to-OpenMouse-mouse-protocol> checkout 7f0c253cb5211d6d6485e00cd11e1
 npx --yes esbuild --version
 node scripts\bundle-openmouse-protocol.mjs <path-to-OpenMouse-mouse-protocol>
 
-# Optional: build Windows installer (dist\OmniMouse-Setup-1.0.4.exe)
+# Optional: build Windows installer (dist\OmniMouse-Setup-1.0.5.exe)
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\sentinel-control.iss
 ```
 

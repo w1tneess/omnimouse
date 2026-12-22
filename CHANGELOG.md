@@ -2,6 +2,11 @@
 
 All notable changes to OmniMouse (formerly Sentinel Control) are documented in this file.
 
+## [1.0.5] - 2026-12-22
+
+### Fixed
+- **Mouse-only device detection (`ui/webhid-bridge.js`, `src/hid_win.rs`):** Filtered out keyboards and non-mouse composite peripherals (e.g. gaming keyboards like `FIREFLY KEYBOARD 04D9:A1CD` that expose an auxiliary `0x01:0x02` mouse interface for macros) by checking whether a `VID:PID`'s primary `MI_00` interface is a keyboard (`0x01:0x06`) or lacks a primary `MI_00` mouse interface, plus non-mouse product-name checks. Applies to both the **Active mouse** switcher and **Detected HID interfaces** list while keeping every real wired/wireless mouse (including mice with secondary macro keyboard collections).
+
 ## [1.0.4] - 2026-12-22
 
 ### Added

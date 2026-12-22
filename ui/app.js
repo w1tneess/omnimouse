@@ -1,4 +1,4 @@
-/* OmniMouse v1.0.4 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
+/* OmniMouse v1.0.5 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
 
 const escHtml = (v) => String(v ?? "")
   .replace(/&/g, "&amp;")

@@ -179,7 +179,7 @@
       const subset = entry?.vendorId
         ? all.filter((d) => d.vendorId === entry.vendorId && d.productId === entry.productId)
         : all;
-      const payload = JSON.stringify({ app: "OmniMouse", version: "1.0.4", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
+      const payload = JSON.stringify({ app: "OmniMouse", version: "1.0.5", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
       await navigator.clipboard.writeText(payload);
       if (typeof showToast === "function") showToast(`Copied ${subset.length} HID descriptor(s) to clipboard`, true);
     } catch (e) {
@@ -193,7 +193,7 @@
       const subset = entry?.vendorId
         ? all.filter((d) => d.vendorId === entry.vendorId && d.productId === entry.productId)
         : all;
-      const payload = JSON.stringify({ app: "OmniMouse", version: "1.0.4", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
+      const payload = JSON.stringify({ app: "OmniMouse", version: "1.0.5", capturedAt: new Date().toISOString(), target: entry ? `${hex(entry.vendorId)}:${hex(entry.productId)}` : "all", interfaces: subset }, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);

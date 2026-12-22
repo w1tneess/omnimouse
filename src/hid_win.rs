@@ -283,8 +283,22 @@ fn classify_role(vid: u16, pid: u16, usage_page: u16, usage: u16, feat_len: u16,
     "Other HID"
 }
 
+fn is_non_mouse_name(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    [
+        "keyboard", "keypad", "numpad", "tablet", "stylus", "headset", "microphone",
+        "gamepad", "controller", "joystick", "touchpad", "trackpad",
+    ]
+    .iter()
+    .any(|kw| lower.contains(kw))
+}
+
 pub fn enumerate_interesting_hid() -> Vec<HidCollectionInfo> {
     let mut result = Vec::new();
+    let mut all_mouse_candidates = Vec::new();
+    let mut kbd_any = std::collections::HashSet::<(u16, u16)>::new();
+    let mut kbd_mi00 = std::collections::HashSet::<(u16, u16)>::new();
+    let mut mouse_mi00 = std::collections::HashSet::<(u16, u16)>::new();
     unsafe {
         let mut guid = GUID {
             data1: 0,
@@ -384,11 +398,25 @@ pub fn enumerate_interesting_hid() -> Vec<HidCollectionInfo> {
                 continue;
             }
 
+            let vp = (attrs.VendorID, attrs.ProductID);
+            let path_lower = path.to_ascii_lowercase();
+            let is_mi00 = path_lower.contains("&mi_00&") || path_lower.contains("&mi_00#");
+            let is_kbd = caps.UsagePage == 0x0001 && caps.Usage == 0x06;
+            let is_mouse = caps.UsagePage == 0x0001 && caps.Usage == 0x02;
+            if is_kbd {
+                kbd_any.insert(vp);
+                if is_mi00 {
+                    kbd_mi00.insert(vp);
+                }
+            }
+            if is_mouse && is_mi00 {
+                mouse_mi00.insert(vp);
+            }
+
             let is_sentinel = attrs.VendorID == VENDOR_ID
                 && (attrs.ProductID == PID_RECEIVER || attrs.ProductID == PID_WIRED);
-            let is_any_mouse = caps.UsagePage == 0x0001 && caps.Usage == 0x02;
 
-            if is_sentinel || is_any_mouse {
+            if is_sentinel || is_mouse {
                 let role = classify_role(
                     attrs.VendorID,
                     attrs.ProductID,
@@ -397,7 +425,7 @@ pub fn enumerate_interesting_hid() -> Vec<HidCollectionInfo> {
                     caps.FeatureReportByteLength,
                     caps.InputReportByteLength,
                 );
-                result.push(HidCollectionInfo {
+                let info = HidCollectionInfo {
                     path,
                     vid: attrs.VendorID,
                     pid: attrs.ProductID,
@@ -409,11 +437,26 @@ pub fn enumerate_interesting_hid() -> Vec<HidCollectionInfo> {
                     feature_len: caps.FeatureReportByteLength,
                     product,
                     role,
-                });
+                };
+                if is_sentinel {
+                    result.push(info);
+                } else {
+                    all_mouse_candidates.push(info);
+                }
             }
         }
 
         SetupDiDestroyDeviceInfoList(hdev);
+    }
+
+    for info in all_mouse_candidates {
+        let vp = (info.vid, info.pid);
+        let is_kbd_primary = kbd_mi00.contains(&vp)
+            || (kbd_any.contains(&vp) && !mouse_mi00.contains(&vp));
+        if is_kbd_primary || is_non_mouse_name(&info.product) {
+            continue;
+        }
+        result.push(info);
     }
 
     result.sort_by_key(|c| (c.vid != VENDOR_ID, c.pid != PID_WIRED, c.usage_page != USAGE_PAGE_VENDOR));

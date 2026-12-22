@@ -149,10 +149,37 @@
     return raw || `${dev.vendorId.toString(16)}:${dev.productId.toString(16)}`;
   }
 
+  const NON_MOUSE_NAME_RE = /\b(keyboard|keypad|numpad|tablet|stylus|headset|microphone|audio|gamepad|controller|joystick|touchpad|trackpad)\b/i;
+
+  function isKeyboardPrimaryDevice(vp, allDevices) {
+    const group = allDevices.filter((d) => `${d.vendorId.toString(16)}:${d.productId.toString(16)}` === vp);
+    let hasMi00Keyboard = false;
+    let hasMi00Mouse = false;
+    let hasAnyKeyboard = false;
+    for (const d of group) {
+      const p = (d._path || "").toLowerCase();
+      const up = d._info?.usagePage;
+      const u = d._info?.usage;
+      const isKbd = up === 0x0001 && u === 0x0006;
+      const isMouse = up === 0x0001 && u === 0x0002;
+      const isMi00 = p.includes("&mi_00&") || p.includes("&mi_00#");
+      if (isKbd) {
+        hasAnyKeyboard = true;
+        if (isMi00) hasMi00Keyboard = true;
+      }
+      if (isMouse && isMi00) {
+        hasMi00Mouse = true;
+      }
+    }
+    return hasMi00Keyboard || (hasAnyKeyboard && !hasMi00Mouse);
+  }
+
   /**
    * Discovers every connected mouse / OpenMouse-compatible HID interface and
    * returns a deduplicated catalog sorted with Sentinel M019 first, then
    * matched OpenMouse drivers, then generic fallback mice.
+   * Excludes keyboards and other composite devices whose primary interface is
+   * a keyboard even when they expose a secondary mouse collection for macros.
    */
   async function discoverMice() {
     const rawList = await callNative("list");
@@ -234,18 +261,21 @@
       }
     }
 
-    // 3. Add any generic mouse (UsagePage 0x01 / Usage 0x02) not already covered
-    //    by a matched OpenMouse entry for the same physical device count.
+    // 3. Add any genuine generic mouse (UsagePage 0x01 / Usage 0x02) not yet
+    //    covered by a matched OpenMouse entry — strictly skipping keyboards
+    //    and non-mouse composite peripherals that expose auxiliary mouse collections.
     const genericSeen = new Set();
     const genericSeqByVidPid = new Map();
     for (const dev of devices) {
       if (dev.vendorId === 0x248a && (dev.productId === 0x5b2e || dev.productId === 0x5b2f)) continue;
       const info = dev._info;
       if (info.usagePage !== 0x0001 || info.usage !== 0x0002) continue;
+      const vp = `${dev.vendorId.toString(16)}:${dev.productId.toString(16)}`;
+      if (isKeyboardPrimaryDevice(vp, devices)) continue;
+      if (NON_MOUSE_NAME_RE.test(dev.productName || "")) continue;
       const gKey = physicalInterfaceKey(dev);
       if (genericSeen.has(gKey)) continue;
       genericSeen.add(gKey);
-      const vp = `${dev.vendorId.toString(16)}:${dev.productId.toString(16)}`;
       const seenGenericIdx = (genericSeqByVidPid.get(vp) || 0) + 1;
       genericSeqByVidPid.set(vp, seenGenericIdx);
       if (seenGenericIdx <= (matchedCountByVidPid.get(vp) || 0)) continue;
