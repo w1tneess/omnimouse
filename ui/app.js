@@ -1,4 +1,4 @@
-/* OmniMouse v1.1.1 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
+/* OmniMouse v1.1.2 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
 
 const escHtml = (v) => String(v ?? "")
   .replace(/&/g, "&amp;")
@@ -16,7 +16,7 @@ const PMW3325_LADDER = [
 const BUTTON_LABELS = ["Left button", "Right button", "Middle button", "Forward", "Backward", "DPI loop"];
 
 const LIGHTING_MODES = [
-  { id: "ColorfulStreaming", label: "Streaming",       desc: "Flowing spectrum wave with direction control",           colors: 0, dir: true,  speed: true,  bright: true,  pip: "linear-gradient(90deg,#ff5b7f,#ffd84d,#5dde89,#5bc8ff,#a78bfa)" },
+  { id: "ColorfulStreaming", label: "Streaming",       desc: "Flowing spectrum wave with direction control",           colors: 0, dir: true,  speed: true,  bright: true,  pip: "linear-gradient(90deg,#ec6d75,#e0a952,#3dbd7e,#3ec1e0,#a792f6)" },
   { id: "Breathing",         label: "Breathing",       desc: "Smoothly cycles and pulses through 1–7 custom colors",   colors: 7, dir: false, speed: true,  bright: true,  pip: "linear-gradient(90deg,#1a1f25,var(--accent),#1a1f25)" },
   { id: "Steady",            label: "Steady",          desc: "Solid static illumination in a single RGB color",        colors: 1, dir: false, speed: false, bright: true,  pip: "var(--accent)" },
   { id: "Neon",              label: "Neon",            desc: "Continuous full-spectrum smooth hue cycle",              colors: 0, dir: false, speed: true,  bright: true,  pip: "linear-gradient(90deg,#f43f5e,#f59e0b,#10b981,#3b82f6)" },
@@ -24,7 +24,7 @@ const LIGHTING_MODES = [
   { id: "ColorfulSteady",    label: "Colorful steady", desc: "Displays 7 static palette colors across zones",          colors: 7, dir: false, speed: false, bright: true,  pip: "linear-gradient(90deg,#ff4d4d,#4dff88,#4da6ff,#ffd24d,#d24dff)" },
   { id: "Flicker",           label: "Flicker",         desc: "Alternating dual-color flash pulse",                     colors: 2, dir: false, speed: true,  bright: true,  pip: "linear-gradient(90deg,#00ff88 50%,#fa006a 50%)" },
   { id: "Tailing",           label: "Tailing",         desc: "Chasing RGB ribbon orbiting the rear shell",             colors: 0, dir: false, speed: true,  bright: true,  pip: "linear-gradient(90deg,#0ea5e9,#22c55e,#eab308)" },
-  { id: "Wave",              label: "Wave",            desc: "Rippling multi-color sine wave",                         colors: 0, dir: false, speed: true,  bright: true,  pip: "linear-gradient(90deg,#6366f1,#06b6d4,#22c55e,#ec4899)" },
+  { id: "Wave",              label: "Wave",            desc: "Rippling multi-color sine wave",                         colors: 0, dir: false, speed: true,  bright: true,  pip: "linear-gradient(90deg,#7e9dff,#3ec1e0,#3dbd7e,#ec6d75)" },
   { id: "Off",               label: "Off",             desc: "Turn off all LED zones for maximum battery life",        colors: 0, dir: false, speed: false, bright: false, pip: "#272b32" },
 ];
 
@@ -1185,13 +1185,15 @@ function drawPollingCanvas() {
   const ceiling = maxObs > 4400 ? 8800 : maxObs > 2200 ? 4400 : maxObs > 1200 ? 2200 : 1200;
   const refs = ceiling === 8800 ? [1000, 4000, 8000] : ceiling === 4400 ? [1000, 2000, 4000] : ceiling === 2200 ? [500, 1000, 2000] : [250, 500, 1000];
 
+  const tint = getComputedStyle(document.documentElement).getPropertyValue("--tint-rgb").trim() || "210 222 238";
+  const [tr, tg, tb] = tint.split(/\s+/).map(Number);
   refs.forEach((ref) => {
     const y = h - (ref / ceiling) * (h - 20) - 10;
-    ctx.strokeStyle = "rgba(214,228,240,0.08)";
+    ctx.strokeStyle = `rgba(${tr},${tg},${tb},0.09)`;
     ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(46, y); ctx.lineTo(w - 10, y); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = "rgba(127,133,142,0.75)";
+    ctx.fillStyle = "rgba(141,152,168,0.85)";
     ctx.font = "10px Cascadia Mono, monospace";
     ctx.fillText(`${ref}`, 8, y + 3);
   });

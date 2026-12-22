@@ -2,6 +2,12 @@
 
 All notable changes to OmniMouse (formerly Sentinel Control) are documented in this file.
 
+## [1.1.2] - 2026-12-22
+
+### Changed
+- **Unified Glacier × Cobalt brand system everywhere:** Updated the **Kinetic Blade** logo (`assets/logo.svg`, `ui/logo.svg`) from mint-green to **Glacier → Cobalt (`#B8ECFA → #3EC1E0 → #5B8DEF`)** over cool obsidian (`#0D0F13`), regenerated all PNGs (`512`, `256`, `64`), `icon-64.rgba`, 7-size `omnimouse.ico`, and Inno Setup 6 banners (`wizard-banner.bmp`, `wizard-small.bmp`).
+- **Synced README badges, WebView background & canvas colors:** Updated `README.md` shields badges (`3ec1e0`, `5b8def`, `8ba4f8`), matched `src/main.rs` native WebView2 background to `--ground` (`rgb(13, 15, 19)`) for zero launch flash, synced `src/profile.rs` `AccentTheme` RGBs (defaulting new configs to `IceCyan` / Glacier), and updated polling-canvas grid/labels and LED mode swatch pips in `ui/app.js`.
+
 ## [1.1.1] - 2026-12-22
 
 ### Changed

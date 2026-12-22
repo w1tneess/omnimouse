@@ -40,11 +40,11 @@ impl AccentTheme {
 
     pub fn rgb(self) -> [u8; 3] {
         match self {
-            Self::PhosphorGreen => [0x5D, 0xDE, 0x89],
-            Self::IceCyan => [0x67, 0xD8, 0xFF],
-            Self::SignalAmber => [0xF2, 0xB8, 0x4B],
-            Self::VioletDusk => [0xA7, 0x8B, 0xFA],
-            Self::Crimson => [0xFF, 0x6B, 0x6B],
+            Self::PhosphorGreen => [0x39, 0xBA, 0x92],
+            Self::IceCyan => [0x3E, 0xC1, 0xE0],
+            Self::SignalAmber => [0xE0, 0xA9, 0x52],
+            Self::VioletDusk => [0xA7, 0x92, 0xF6],
+            Self::Crimson => [0xEC, 0x6D, 0x75],
         }
     }
 }
@@ -192,7 +192,7 @@ impl Default for AppState {
             profiles: vec![p1, p2, p3, p4, p5],
             macros: Vec::new(),
             auto_apply: false,
-            accent: AccentTheme::PhosphorGreen,
+            accent: AccentTheme::IceCyan,
             tray_mode: false,
             low_battery_alert: true,
             auto_switch_enabled: false,

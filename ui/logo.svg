@@ -1,32 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="bgC" x1="10%" y1="0%" x2="90%" y2="100%">
-      <stop offset="0%" stop-color="#14201C"/>
-      <stop offset="48%" stop-color="#0B1014"/>
-      <stop offset="100%" stop-color="#06080B"/>
+      <stop offset="0%" stop-color="#141923"/>
+      <stop offset="48%" stop-color="#0D0F13"/>
+      <stop offset="100%" stop-color="#07090C"/>
     </linearGradient>
-    <radialGradient id="ambC" cx="50%" cy="46%" r="58%">
-      <stop offset="0%" stop-color="#3FE69B" stop-opacity="0.22"/>
-      <stop offset="56%" stop-color="#0EA5E9" stop-opacity="0.08"/>
+    <radialGradient id="ambC" cx="52%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#3EC1E0" stop-opacity="0.20"/>
+      <stop offset="56%" stop-color="#7E9DFF" stop-opacity="0.09"/>
       <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="rimC" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
-      <stop offset="46%" stop-color="#6EE7B7" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.52"/>
+      <stop offset="0%" stop-color="#EEF2F6" stop-opacity="0.34"/>
+      <stop offset="46%" stop-color="#8BA4F8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#3EC1E0" stop-opacity="0.54"/>
     </linearGradient>
     <linearGradient id="bladeLC" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="65%" stop-color="#E2E8F0"/>
-      <stop offset="100%" stop-color="#B0BDCB"/>
+      <stop offset="65%" stop-color="#DFE6EF"/>
+      <stop offset="100%" stop-color="#AEBAC9"/>
     </linearGradient>
     <linearGradient id="bladeRC" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#A7FFCF"/>
-      <stop offset="45%" stop-color="#3FE69B"/>
-      <stop offset="100%" stop-color="#06B6D4"/>
+      <stop offset="0%" stop-color="#B8ECFA"/>
+      <stop offset="45%" stop-color="#3EC1E0"/>
+      <stop offset="100%" stop-color="#5B8DEF"/>
     </linearGradient>
     <filter id="glowC" filterUnits="userSpaceOnUse" x="220" y="60" width="210" height="350">
-      <feGaussianBlur stdDeviation="14" result="b"/>
+      <feGaussianBlur stdDeviation="13" result="b"/>
       <feMerge>
         <feMergeNode in="b"/>
         <feMergeNode in="SourceGraphic"/>
@@ -47,12 +47,12 @@
   <path d="M242 84 C198 158 140 264 114 352 C108 374 126 394 148 386 L242 338 Z" fill="url(#bladeLC)"/>
   <path d="M226 130 C192 190 156 266 136 336" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="4" stroke-linecap="round"/>
 
-  <!-- Right emerald-cyan blade (right mouse button + optical speed edge) -->
+  <!-- Right Glacier-to-Cobalt blade (right mouse button + optical speed edge) -->
   <g filter="url(#glowC)">
     <path d="M270 84 C314 158 372 264 398 352 C404 374 386 394 364 386 L270 338 Z" fill="url(#bladeRC)"/>
   </g>
-  <path d="M286 130 C320 190 356 266 376 336" fill="none" stroke="#E2FFF1" stroke-opacity="0.45" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M286 130 C320 190 356 266 376 336" fill="none" stroke="#E0F7FC" stroke-opacity="0.48" stroke-width="3.5" stroke-linecap="round"/>
 
   <!-- Floating palm horizon completing both mouse & cursor silhouette -->
-  <path d="M174 408 Q256 364 338 408" fill="none" stroke="#F8FAFC" stroke-width="26" stroke-linecap="round"/>
+  <path d="M174 408 Q256 364 338 408" fill="none" stroke="#EEF2F6" stroke-width="26" stroke-linecap="round"/>
 </svg>

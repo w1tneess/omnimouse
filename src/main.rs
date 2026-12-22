@@ -223,7 +223,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let ipc_proxy = event_loop.create_proxy();
     let webview = WebViewBuilder::new()
-        .with_background_color((12, 13, 15, 255))
+        .with_background_color((13, 15, 19, 255))
         .with_custom_protocol("app".into(), |_id, req| {
             serve_asset(req.uri().path())
         })
