@@ -2,6 +2,11 @@
 
 All notable changes to OmniMouse (formerly Sentinel Control) are documented in this file.
 
+## [1.0.3] - 2026-12-22
+
+### Changed
+- **New flagship Kinetic Blade logo:** Replaced the orbital-ring icon with the original pure-vector **Kinetic Blade** mark (`assets/logo.svg`, `ui/logo.svg`) — split platinum-titanium & emerald-cyan ergonomic cursor blades over a smoked-obsidian squircle engineered for crisp legibility from `512×512` down to `16×16` dark/light Windows taskbars. Regenerated `logo-512.png`, `logo-256.png`, `icon-64.png`, `icon-64.rgba`, 7-size `omnimouse.ico`, and Inno Setup 6 wizard banners (`wizard-banner.bmp`, `wizard-small.bmp`).
+
 ## [1.0.2] - 2026-12-22
 
 ### Fixed
