@@ -2,7 +2,7 @@
 ; Build with: "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer\sentinel-control.iss
 
 #define MyAppName "OmniMouse"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.0.2"
 #define MyAppPublisher "w1tneess"
 #define MyAppURL "https://github.com/w1tneess/omnimouse"
 #define MyAppExeName "omnimouse.exe"

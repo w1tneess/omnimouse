@@ -29,20 +29,20 @@ OmniMouse is built to minimize attack surface and keep full control on your mach
 - **Offline WebView asset server:** Embedded HTML/CSS/JS/font/image/protocol assets are served strictly from in-memory `include_bytes!` buffers via `http://app.localhost/` (`wry` custom protocol). No external scripts, CDNs, or remote fonts are loaded.
 - **Scoped Win32 HID access:**
   - The native Cosmic Byte Sentinel backend (`src/hid_win.rs`) opens read/write handles only on `VID 0x248A / PID 0x5B2E,0x5B2F / UsagePage 0xFF00 / Usage 0x01`.
-  - The generic Win32 WebHID bridge (`src/hid_generic.rs`) only opens a handle when the user selects a device matched by a pinned `@openmouse/protocol` driver (`7f0c253cb5211d6d6485e00cd11e147901dc8fed`) and closes it cleanly when switching devices or exiting.
+  - The generic Win32 WebHID bridge (`src/hid_generic.rs`) automatically opens read-only/zero-access metadata handles during device enumeration to inspect descriptors and match drivers. On startup, OmniMouse automatically selects the first discovered mouse (preferring Cosmic Byte Sentinel `M019` when present); read/write or feature-report handles for a pinned `@openmouse/protocol` driver (`7f0c253cb5211d6d6485e00cd11e147901dc8fed`) are opened for that active device and closed cleanly when switching devices or exiting.
 - **No firmware flashing:** OmniMouse intentionally omits DFU/bootloader flashing commands to avoid any risk of bricking hardware.
 - **Input validation & safety guards:**
   - Left-click protection on Sentinel button mapping.
   - Imported JSON backups are validated and clamped (`parse_and_validate_state_json`).
   - Macro uploads are bounded to slots `1–15`, `125` events, delays `0–4095 ms`, and safe finite-repeat mode (`1–255×`).
-- **Least-privilege installer:** `OmniMouse-Setup-1.0.1.exe` installs per-user by default without requiring administrator elevation.
+- **Least-privilege installer:** `OmniMouse-Setup-1.0.2.exe` installs per-user by default without requiring administrator elevation.
 
 ## Verifying Downloads
 
 Every release publishes `SHA256SUMS.txt` alongside `OmniMouse-Setup-<ver>.exe` and the portable `omnimouse.exe`. Verify locally in PowerShell:
 
 ```powershell
-Get-FileHash .\OmniMouse-Setup-1.0.1.exe -Algorithm SHA256
+Get-FileHash .\OmniMouse-Setup-1.0.2.exe -Algorithm SHA256
 Get-FileHash .\omnimouse.exe -Algorithm SHA256
 ```
 

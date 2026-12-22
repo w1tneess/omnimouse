@@ -523,11 +523,14 @@ fn query_status_once(
 fn spawn_input_listener(
     path: String,
     stop: Arc<AtomicBool>,
+    alive: Arc<AtomicBool>,
     snap: Arc<Mutex<DeviceSnapshot>>,
     evt_tx: Sender<HidEvent>,
     logs: Arc<Mutex<Vec<PacketLogEntry>>>,
 ) {
-    let _ = thread::Builder::new()
+    alive.store(true, Ordering::Release);
+    let alive_thread = Arc::clone(&alive);
+    let spawn_res = thread::Builder::new()
         .name("sentinel-input-events".into())
         .spawn(move || {
             let wide = to_wide_null(&path);
@@ -543,6 +546,7 @@ fn spawn_input_listener(
                 )
             };
             if h == INVALID_HANDLE_VALUE {
+                alive_thread.store(false, Ordering::Release);
                 return;
             }
             let mut buf = [0u8; 64];
@@ -584,7 +588,11 @@ fn spawn_input_listener(
             unsafe {
                 CloseHandle(h);
             }
+            alive_thread.store(false, Ordering::Release);
         });
+    if spawn_res.is_err() {
+        alive.store(false, Ordering::Release);
+    }
 }
 
 fn worker_loop(
@@ -599,10 +607,12 @@ fn worker_loop(
     let mut seq: u8 = 1;
     let mut last_poll: Instant;
     let mut listener_started_for: Option<String> = None;
+    let mut listener_alive = Arc::new(AtomicBool::new(false));
 
     let rescan = |handle: &mut Option<DeviceHandle>,
                   current_path: &mut Option<String>,
                   listener_started_for: &mut Option<String>,
+                  listener_alive: &mut Arc<AtomicBool>,
                   seq: &mut u8,
                   log_status: bool| {
         let cols = enumerate_interesting_hid();
@@ -666,11 +676,16 @@ fn worker_loop(
                     && c.usage == 0x00
                     && c.input_len >= 33
             }) {
-                if listener_started_for.as_deref() != Some(ev_col.path.as_str()) {
+                let need_start = listener_started_for.as_deref() != Some(ev_col.path.as_str())
+                    || !listener_alive.load(Ordering::Acquire);
+                if need_start {
                     *listener_started_for = Some(ev_col.path.clone());
+                    let alive = Arc::new(AtomicBool::new(false));
+                    *listener_alive = Arc::clone(&alive);
                     spawn_input_listener(
                         ev_col.path.clone(),
                         Arc::clone(&stop),
+                        alive,
                         Arc::clone(&snap),
                         evt_tx.clone(),
                         Arc::clone(&logs),
@@ -701,6 +716,8 @@ fn worker_loop(
         } else {
             *handle = None;
             *current_path = None;
+            *listener_started_for = None;
+            listener_alive.store(false, Ordering::Release);
             if let Ok(mut s) = snap.lock() {
                 s.link_mode = LinkMode::Disconnected;
                 s.active_path = None;
@@ -711,7 +728,7 @@ fn worker_loop(
         }
     };
 
-    rescan(&mut handle, &mut current_path, &mut listener_started_for, &mut seq, true);
+    rescan(&mut handle, &mut current_path, &mut listener_started_for, &mut listener_alive, &mut seq, true);
     last_poll = Instant::now();
 
     loop {
@@ -728,7 +745,7 @@ fn worker_loop(
             match command {
                 HidCommand::Shutdown => break,
                 HidCommand::Rescan => {
-                    rescan(&mut handle, &mut current_path, &mut listener_started_for, &mut seq, true);
+                    rescan(&mut handle, &mut current_path, &mut listener_started_for, &mut listener_alive, &mut seq, true);
                     last_poll = Instant::now();
                 }
                 HidCommand::QueryStatus => {
@@ -956,11 +973,11 @@ fn worker_loop(
                     }
                     Err(_) => {
                         // Device may have disconnected or switched wired/wireless
-                        rescan(&mut handle, &mut current_path, &mut listener_started_for, &mut seq, false);
+                        rescan(&mut handle, &mut current_path, &mut listener_started_for, &mut listener_alive, &mut seq, false);
                     }
                 }
             } else {
-                rescan(&mut handle, &mut current_path, &mut listener_started_for, &mut seq, false);
+                rescan(&mut handle, &mut current_path, &mut listener_started_for, &mut listener_alive, &mut seq, false);
             }
             last_poll = Instant::now();
         }

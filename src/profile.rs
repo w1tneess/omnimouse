@@ -1,6 +1,6 @@
-//! Persistent profile store (`%APPDATA%\sentinel-control\state.json`) and
-//! importer for the official Cosmic Byte Sentinel `.psf` profiles
-//! (`%APPDATA%\GamingMouseData20230410B\config\default0..4.psf`).
+//! Persistent profile store (`%APPDATA%\omnimouse\state.json`, migrating
+//! legacy `%APPDATA%\sentinel-control\state.json`) and importer for official
+//! Cosmic Byte Sentinel `.psf` profiles (`%APPDATA%\GamingMouseData20230410B\config\default0..4.psf`).
 
 use crate::protocol::{
     default_buttons, lookup_action_label, nearest_dpi, ButtonBinding, DpiConfig, DpiStage,

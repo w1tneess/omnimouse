@@ -25,12 +25,17 @@ use windows_sys::Win32::Devices::HumanInterfaceDevice::{
     HidP_Input, HidP_Output, HIDD_ATTRIBUTES, HIDP_BUTTON_CAPS, HIDP_CAPS, HIDP_VALUE_CAPS,
 };
 use windows_sys::Win32::Foundation::{
-    CloseHandle, GENERIC_READ, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE,
+    CloseHandle, GetLastError, ERROR_IO_PENDING, GENERIC_READ, GENERIC_WRITE, HANDLE,
+    INVALID_HANDLE_VALUE, WAIT_OBJECT_0,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    CreateFileW, ReadFile, WriteFile, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+    CreateFileW, ReadFile, WriteFile, FILE_FLAG_OVERLAPPED, FILE_SHARE_READ, FILE_SHARE_WRITE,
+    OPEN_EXISTING,
 };
-use windows_sys::Win32::System::IO::CancelIoEx;
+use windows_sys::Win32::System::Threading::{
+    CreateEventW, SetEvent, WaitForMultipleObjects, INFINITE,
+};
+use windows_sys::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -101,6 +106,7 @@ unsafe fn collect_report_ids(
         return Vec::new();
     }
     let mut ids = BTreeSet::<u8>::new();
+    let mut bits_by_id = HashMap::<u8, usize>::new();
     if btn_count > 0 {
         let mut len = btn_count;
         let mut caps: Vec<HIDP_BUTTON_CAPS> = vec![std::mem::zeroed(); btn_count as usize];
@@ -108,6 +114,16 @@ unsafe fn collect_report_ids(
         if st >= 0 {
             for c in caps.iter().take(len as usize) {
                 ids.insert(c.ReportID);
+                let count = if c.IsRange != 0 {
+                    c.Anonymous
+                        .Range
+                        .UsageMax
+                        .saturating_sub(c.Anonymous.Range.UsageMin) as usize
+                        + 1
+                } else {
+                    1
+                };
+                *bits_by_id.entry(c.ReportID).or_insert(0) += count;
             }
         }
     }
@@ -118,17 +134,41 @@ unsafe fn collect_report_ids(
         if st >= 0 {
             for c in caps.iter().take(len as usize) {
                 ids.insert(c.ReportID);
+                let usages = if c.IsRange != 0 && (c.BitField & 0x02) != 0 {
+                    c.Anonymous
+                        .Range
+                        .UsageMax
+                        .saturating_sub(c.Anonymous.Range.UsageMin) as usize
+                        + 1
+                } else {
+                    1
+                };
+                let bits = (c.BitSize as usize)
+                    .saturating_mul(c.ReportCount.max(1) as usize)
+                    .saturating_mul(usages);
+                *bits_by_id.entry(c.ReportID).or_insert(0) += bits;
             }
         }
     }
     if ids.is_empty() {
         ids.insert(0);
     }
-    let body_len = total_len.saturating_sub(1);
+    let max_body_len = total_len.saturating_sub(1);
+    let single_id = ids.len() == 1;
     ids.into_iter()
-        .map(|report_id| GenericReportInfo {
-            report_id,
-            byte_len: body_len,
+        .map(|report_id| {
+            let byte_len = if single_id {
+                max_body_len
+            } else {
+                let est = (bits_by_id.get(&report_id).copied().unwrap_or(0).saturating_add(7) / 8)
+                    .min(u16::MAX as usize) as u16;
+                if est == 0 {
+                    max_body_len
+                } else {
+                    est.min(max_body_len)
+                }
+            };
+            GenericReportInfo { report_id, byte_len }
         })
         .collect()
 }
@@ -287,25 +327,61 @@ pub fn enumerate_all_hid() -> Vec<GenericHidDeviceInfo> {
     out
 }
 
-struct OpenDev {
-    handle: isize,
+/// Owns the Win32 handles for an opened HID collection so they stay alive
+/// until every in-flight IPC worker and the overlapped reader thread finish.
+struct HandleGuard {
+    ctrl_handle: isize,
+    ctrl_has_rw: bool,
+    in_handle: isize,
+    stop_event: isize,
     in_len: usize,
     out_len: usize,
     feat_len: usize,
-    stop: Arc<AtomicBool>,
+    stop: AtomicBool,
+    last_feat_len: Mutex<HashMap<u8, usize>>,
+}
+
+impl Drop for HandleGuard {
+    fn drop(&mut self) {
+        unsafe {
+            if self.stop_event != 0 {
+                CloseHandle(self.stop_event as HANDLE);
+            }
+            if self.in_handle != 0 {
+                CloseHandle(self.in_handle as HANDLE);
+            }
+            if self.ctrl_handle != 0 {
+                CloseHandle(self.ctrl_handle as HANDLE);
+            }
+        }
+    }
+}
+
+fn norm_key(path: &str) -> String {
+    path.to_ascii_lowercase()
 }
 
 pub struct GenericHidManager {
-    open_devs: Mutex<HashMap<String, OpenDev>>,
+    lifecycle_mu: Mutex<()>,
+    open_devs: Mutex<HashMap<String, Arc<HandleGuard>>>,
     events: Arc<Mutex<Vec<GenericInputEvent>>>,
 }
 
 impl GenericHidManager {
     pub fn new() -> Self {
         Self {
+            lifecycle_mu: Mutex::new(()),
             open_devs: Mutex::new(HashMap::new()),
             events: Arc::new(Mutex::new(Vec::new())),
         }
+    }
+
+    fn get_dev(&self, path: &str) -> Result<Arc<HandleGuard>, String> {
+        let key = norm_key(path);
+        let m = self.open_devs.lock().map_err(|_| "HID lock error".to_string())?;
+        m.get(&key)
+            .cloned()
+            .ok_or_else(|| "HID device not open".to_string())
     }
 
     pub fn drain_input_events(&self) -> Vec<GenericInputEvent> {
@@ -316,7 +392,12 @@ impl GenericHidManager {
     }
 
     pub fn open(&self, path: &str) -> Result<(), String> {
-        if self.open_devs.lock().map(|m| m.contains_key(path)).unwrap_or(false) {
+        let _lifecycle = self
+            .lifecycle_mu
+            .lock()
+            .map_err(|_| "HID lifecycle lock error".to_string())?;
+        let key = norm_key(path);
+        if self.open_devs.lock().map(|m| m.contains_key(&key)).unwrap_or(false) {
             return Ok(());
         }
         let info = enumerate_all_hid()
@@ -324,8 +405,12 @@ impl GenericHidManager {
             .find(|d| d.path.eq_ignore_ascii_case(path))
             .ok_or_else(|| "HID interface no longer present".to_string())?;
 
-        let wide = wide_null(path);
-        let h = unsafe {
+        let wide = wide_null(&info.path);
+        // Dedicated control handle: never shared with blocking input ReadFile.
+        // Fall back to zero desired access for OS-locked mouse-class control
+        // collections (e.g., Razer) where HidD_GetFeature/SetFeature still work.
+        let mut ctrl_has_rw = true;
+        let mut ctrl_h = unsafe {
             CreateFileW(
                 wide.as_ptr(),
                 GENERIC_READ | GENERIC_WRITE,
@@ -336,39 +421,128 @@ impl GenericHidManager {
                 std::ptr::null_mut(),
             )
         };
-        if h == INVALID_HANDLE_VALUE {
+        if ctrl_h == INVALID_HANDLE_VALUE {
+            ctrl_has_rw = false;
+            ctrl_h = unsafe {
+                CreateFileW(
+                    wide.as_ptr(),
+                    0,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE,
+                    std::ptr::null(),
+                    OPEN_EXISTING,
+                    0,
+                    std::ptr::null_mut(),
+                )
+            };
+        }
+        if ctrl_h == INVALID_HANDLE_VALUE {
             return Err(format!(
                 "Cannot open HID device {:04X}:{:04X} (may be locked by OS or another app)",
                 info.vendor_id, info.product_id
             ));
         }
 
-        let stop = Arc::new(AtomicBool::new(false));
         let in_len = info.input_len as usize;
         let out_len = info.output_len as usize;
         let feat_len = info.feature_len as usize;
-        let h_raw = h as isize;
 
+        // Open a separate OVERLAPPED handle solely for inputreport reading so
+        // ReadFile never blocks or serializes feature/output requests.
+        let mut in_h: HANDLE = std::ptr::null_mut();
+        let mut stop_ev: HANDLE = std::ptr::null_mut();
         if in_len > 0 {
-            let stop_c = Arc::clone(&stop);
+            let candidate = unsafe {
+                CreateFileW(
+                    wide.as_ptr(),
+                    GENERIC_READ,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE,
+                    std::ptr::null(),
+                    OPEN_EXISTING,
+                    FILE_FLAG_OVERLAPPED,
+                    std::ptr::null_mut(),
+                )
+            };
+            if candidate != INVALID_HANDLE_VALUE {
+                let ev = unsafe { CreateEventW(std::ptr::null(), 1, 0, std::ptr::null()) };
+                if !ev.is_null() {
+                    in_h = candidate;
+                    stop_ev = ev;
+                } else {
+                    unsafe { CloseHandle(candidate) };
+                }
+            }
+        }
+
+        let guard = Arc::new(HandleGuard {
+            ctrl_handle: ctrl_h as isize,
+            ctrl_has_rw,
+            in_handle: in_h as isize,
+            stop_event: stop_ev as isize,
+            in_len,
+            out_len,
+            feat_len,
+            stop: AtomicBool::new(false),
+            last_feat_len: Mutex::new(HashMap::new()),
+        });
+
+        if !in_h.is_null() && !stop_ev.is_null() {
+            let dev_c = Arc::clone(&guard);
             let ev_q = Arc::clone(&self.events);
             let path_c = path.to_string();
-            let _ = thread::Builder::new()
+            let spawn_res = thread::Builder::new()
                 .name("omnimouse-hid-in".into())
                 .spawn(move || {
-                    let mut buf = vec![0u8; in_len.max(64)];
-                    let mut read_bytes = 0u32;
-                    while !stop_c.load(Ordering::Relaxed) {
+                    let io_ev = unsafe { CreateEventW(std::ptr::null(), 1, 0, std::ptr::null()) };
+                    if io_ev.is_null() {
+                        return;
+                    }
+                    let mut buf = vec![0u8; dev_c.in_len.max(64)];
+                    while !dev_c.stop.load(Ordering::Acquire) {
+                        let mut ov: OVERLAPPED = unsafe { std::mem::zeroed() };
+                        ov.hEvent = io_ev;
+                        let mut read_bytes = 0u32;
                         let ok = unsafe {
                             ReadFile(
-                                h_raw as HANDLE,
+                                dev_c.in_handle as HANDLE,
                                 buf.as_mut_ptr() as *mut _,
-                                in_len as u32,
+                                dev_c.in_len as u32,
                                 &mut read_bytes,
-                                std::ptr::null_mut(),
+                                &mut ov,
                             )
                         };
-                        if ok == 0 || stop_c.load(Ordering::Relaxed) {
+                        if ok == 0 {
+                            let err = unsafe { GetLastError() };
+                            if err != ERROR_IO_PENDING {
+                                break;
+                            }
+                            let handles = [io_ev, dev_c.stop_event as HANDLE];
+                            let wait =
+                                unsafe { WaitForMultipleObjects(2, handles.as_ptr(), 0, INFINITE) };
+                            if wait != WAIT_OBJECT_0 {
+                                unsafe {
+                                    CancelIoEx(dev_c.in_handle as HANDLE, &ov);
+                                    GetOverlappedResult(
+                                        dev_c.in_handle as HANDLE,
+                                        &ov,
+                                        &mut read_bytes,
+                                        1,
+                                    );
+                                }
+                                break;
+                            }
+                            let got = unsafe {
+                                GetOverlappedResult(
+                                    dev_c.in_handle as HANDLE,
+                                    &ov,
+                                    &mut read_bytes,
+                                    0,
+                                )
+                            };
+                            if got == 0 {
+                                break;
+                            }
+                        }
+                        if dev_c.stop.load(Ordering::Acquire) {
                             break;
                         }
                         if read_bytes > 0 {
@@ -388,61 +562,77 @@ impl GenericHidManager {
                             }
                         }
                     }
+                    unsafe { CloseHandle(io_ev) };
                 });
+            if spawn_res.is_err() {
+                guard.stop.store(true, Ordering::Release);
+            }
         }
 
         if let Ok(mut m) = self.open_devs.lock() {
-            m.insert(
-                path.to_string(),
-                OpenDev {
-                    handle: h_raw,
-                    in_len,
-                    out_len,
-                    feat_len,
-                    stop,
-                },
-            );
+            m.insert(key, guard);
         }
         Ok(())
     }
 
     pub fn close(&self, path: &str) {
-        if let Ok(mut m) = self.open_devs.lock() {
-            if let Some(dev) = m.remove(path) {
-                dev.stop.store(true, Ordering::Relaxed);
-                unsafe {
-                    if dev.in_len > 0 {
-                        CancelIoEx(dev.handle as HANDLE, std::ptr::null());
-                    }
-                    CloseHandle(dev.handle as HANDLE);
+        let _lifecycle = match self.lifecycle_mu.lock() {
+            Ok(g) => g,
+            Err(_) => return,
+        };
+        let key = norm_key(path);
+        let removed = self.open_devs.lock().ok().and_then(|mut m| m.remove(&key));
+        if let Some(dev) = removed {
+            dev.stop.store(true, Ordering::Release);
+            unsafe {
+                if dev.stop_event != 0 {
+                    SetEvent(dev.stop_event as HANDLE);
+                }
+                if dev.in_handle != 0 {
+                    CancelIoEx(dev.in_handle as HANDLE, std::ptr::null());
+                }
+            }
+            // Handles close cleanly in HandleGuard::drop once reader + workers drop their Arcs.
+        }
+    }
+
+    pub fn close_all(&self) {
+        let _lifecycle = match self.lifecycle_mu.lock() {
+            Ok(g) => g,
+            Err(_) => return,
+        };
+        let removed: Vec<Arc<HandleGuard>> = self
+            .open_devs
+            .lock()
+            .map(|mut m| m.drain().map(|(_, v)| v).collect())
+            .unwrap_or_default();
+        for dev in removed {
+            dev.stop.store(true, Ordering::Release);
+            unsafe {
+                if dev.stop_event != 0 {
+                    SetEvent(dev.stop_event as HANDLE);
+                }
+                if dev.in_handle != 0 {
+                    CancelIoEx(dev.in_handle as HANDLE, std::ptr::null());
                 }
             }
         }
     }
 
-    pub fn close_all(&self) {
-        let keys: Vec<String> = self
-            .open_devs
-            .lock()
-            .map(|m| m.keys().cloned().collect())
-            .unwrap_or_default();
-        for k in keys {
-            self.close(&k);
-        }
-    }
-
     pub fn send_feature(&self, path: &str, report_id: u8, data: &[u8]) -> Result<(), String> {
-        let (h_raw, feat_len) = {
-            let m = self.open_devs.lock().map_err(|_| "HID lock error".to_string())?;
-            let dev = m.get(path).ok_or_else(|| "HID device not open".to_string())?;
-            (dev.handle, dev.feat_len.max(1 + data.len()))
-        };
+        let dev = self.get_dev(path)?;
+        let feat_len = dev.feat_len.max(1 + data.len());
         let mut buf = vec![0u8; feat_len];
         buf[0] = report_id;
         let copy = data.len().min(feat_len.saturating_sub(1));
         buf[1..1 + copy].copy_from_slice(&data[..copy]);
-        let ok = unsafe { HidD_SetFeature(h_raw as HANDLE, buf.as_ptr() as *const _, feat_len as u32) };
+        let ok = unsafe {
+            HidD_SetFeature(dev.ctrl_handle as HANDLE, buf.as_ptr() as *const _, feat_len as u32)
+        };
         if ok != 0 {
+            if let Ok(mut map) = dev.last_feat_len.lock() {
+                map.insert(report_id, feat_len);
+            }
             Ok(())
         } else {
             Err(format!("HidD_SetFeature failed for report 0x{report_id:02X}"))
@@ -450,17 +640,24 @@ impl GenericHidManager {
     }
 
     pub fn receive_feature(&self, path: &str, report_id: u8) -> Result<Vec<u8>, String> {
-        let (h_raw, feat_len) = {
-            let m = self.open_devs.lock().map_err(|_| "HID lock error".to_string())?;
-            let dev = m.get(path).ok_or_else(|| "HID device not open".to_string())?;
-            if dev.feat_len == 0 {
-                return Err("Device reports zero feature report length".into());
-            }
-            (dev.handle, dev.feat_len)
-        };
+        let dev = self.get_dev(path)?;
+        let cached_len = dev
+            .last_feat_len
+            .lock()
+            .ok()
+            .and_then(|m| m.get(&report_id).copied())
+            .unwrap_or(0);
+        let feat_len = dev.feat_len.max(cached_len);
+        if feat_len == 0 {
+            return Err(format!(
+                "Unknown feature report length for report 0x{report_id:02X}"
+            ));
+        }
         let mut buf = vec![0u8; feat_len];
         buf[0] = report_id;
-        let ok = unsafe { HidD_GetFeature(h_raw as HANDLE, buf.as_mut_ptr() as *mut _, feat_len as u32) };
+        let ok = unsafe {
+            HidD_GetFeature(dev.ctrl_handle as HANDLE, buf.as_mut_ptr() as *mut _, feat_len as u32)
+        };
         if ok != 0 {
             Ok(buf)
         } else {
@@ -469,29 +666,30 @@ impl GenericHidManager {
     }
 
     pub fn send_report(&self, path: &str, report_id: u8, data: &[u8]) -> Result<(), String> {
-        let (h_raw, out_len) = {
-            let m = self.open_devs.lock().map_err(|_| "HID lock error".to_string())?;
-            let dev = m.get(path).ok_or_else(|| "HID device not open".to_string())?;
-            (dev.handle, dev.out_len.max(1 + data.len()))
-        };
+        let dev = self.get_dev(path)?;
+        let out_len = dev.out_len.max(1 + data.len());
         let mut buf = vec![0u8; out_len];
         buf[0] = report_id;
         let copy = data.len().min(out_len.saturating_sub(1));
         buf[1..1 + copy].copy_from_slice(&data[..copy]);
-        let mut written = 0u32;
-        let ok = unsafe {
-            WriteFile(
-                h_raw as HANDLE,
-                buf.as_ptr() as *const _,
-                out_len as u32,
-                &mut written,
-                std::ptr::null_mut(),
-            )
-        };
-        if ok != 0 {
-            return Ok(());
+        if dev.ctrl_has_rw {
+            let mut written = 0u32;
+            let ok = unsafe {
+                WriteFile(
+                    dev.ctrl_handle as HANDLE,
+                    buf.as_ptr() as *const _,
+                    out_len as u32,
+                    &mut written,
+                    std::ptr::null_mut(),
+                )
+            };
+            if ok != 0 {
+                return Ok(());
+            }
         }
-        let fb = unsafe { HidD_SetOutputReport(h_raw as HANDLE, buf.as_ptr() as *const _, out_len as u32) };
+        let fb = unsafe {
+            HidD_SetOutputReport(dev.ctrl_handle as HANDLE, buf.as_ptr() as *const _, out_len as u32)
+        };
         if fb != 0 {
             Ok(())
         } else {

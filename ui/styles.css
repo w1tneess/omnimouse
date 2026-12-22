@@ -1021,9 +1021,10 @@ h3 {
 .shell.is-collapsed .device-switcher-box {
   display: none;
 }
-/* Hide Sentinel-specific telemetry when switched to a Universal / OpenMouse device */
+/* Hide Sentinel-specific telemetry and controls when switched to a Universal / OpenMouse device */
 .shell.is-universal #sidebar-device-chip,
-.shell.is-universal #tb-batt-pill {
+.shell.is-universal #tb-batt-pill,
+.shell.is-universal .page[data-page="performance"] > .two-col {
   display: none;
 }
 
@@ -1842,11 +1843,11 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 10px 12px;
   border-radius: var(--r-md);
   background: var(--well);
   box-shadow: inset 0 0 0 1px var(--line-1);
-  cursor: pointer;
 }
 .macro-slot-card.is-active {
   background: var(--accent-soft);
@@ -2016,6 +2017,80 @@ h3 {
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+.panel-head p {
+  text-wrap: pretty;
+}
+
+/* Unified WCAG 2.2 keyboard focus rings across all interactive controls */
+.dpi-chip:focus-visible,
+.seg-btn:focus-visible,
+.preset-tile:focus-visible,
+.qt-chip:focus-visible,
+.mode-tile:focus-visible,
+.theme-dot:focus-visible,
+.theme-tile:focus-visible,
+.action-chip:focus-visible,
+.btn-list-item:focus-visible,
+.cmd-trigger:focus-visible,
+.cmd-item:focus-visible,
+.step-btn:focus-visible,
+.icon-btn:focus-visible,
+.color-input:focus-visible,
+.rec-badge:focus-visible,
+.macro-slot-btn:focus-visible,
+.toast-close:focus-visible,
+.om-range:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Consistent tactile press feedback (Emil Kowalski design eng) */
+.mode-tile:active,
+.seg-btn:active,
+.qt-chip:active,
+.action-chip:active,
+.preset-tile:active,
+.theme-tile:active,
+.step-btn:active {
+  transform: scale(0.97);
+}
+
+.macro-slot-btn {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.toast-close {
+  background: transparent;
+  border: none;
+  color: var(--text-3);
+  cursor: pointer;
+  font: 600 15px/1 var(--font-sans);
+  padding: 0 2px 0 6px;
+  border-radius: 4px;
+}
+@media (hover: hover) {
+  .toast-close:hover {
+    color: var(--text-1);
+  }
+}
+
+.om-btn.is-danger-confirm {
+  background: rgb(255 107 107 / 0.16);
+  border-color: rgb(255 107 107 / 0.55);
+  color: #ff9c9c;
 }
 
 @media (max-width: 1060px) {

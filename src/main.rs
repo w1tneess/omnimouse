@@ -343,6 +343,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
                 // Opt-in foreground app profile auto-switching (checked every 2 seconds)
                 let should_watch = app_state.borrow().auto_switch_enabled;
+                if !should_watch {
+                    last_switched_profile = None;
+                }
                 if should_watch && last_fg_check.elapsed() >= Duration::from_secs(2) {
                     last_fg_check = Instant::now();
                     if let Some(exe) = active_foreground_exe() {
@@ -533,6 +536,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                     None
                                 };
                                 *app_state.borrow_mut() = st.clone();
+                                let _ = save_state(&st);
                                 if want_tray && !tray.is_active() {
                                     let tip = format_tray_tip(&bridge.snapshot());
                                     tray = TrayHandle::start(tip.clone());

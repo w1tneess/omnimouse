@@ -1,4 +1,11 @@
-/* Sentinel Control v0.5.0 — Synced RGB, Upgraded Brand, Installer & Complete Docs */
+/* OmniMouse v1.0.2 — Universal Mouse Studio (65+ brands + verified Sentinel M019) */
+
+const escHtml = (v) => String(v ?? "")
+  .replace(/&/g, "&amp;")
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;")
+  .replace(/'/g, "&#39;");
 
 const PMW3325_LADDER = [
   200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000,2100,
@@ -143,10 +150,40 @@ function showToast(message, ok = true) {
   const stack = document.getElementById("toast-stack");
   const el = document.createElement("div");
   el.className = `toast ${ok ? "is-ok" : "is-err"}`;
-  el.innerHTML = `<span class="status-dot ${ok ? "is-ok" : "is-bad"}"></span><span></span>`;
-  el.lastChild.textContent = message;
+  el.setAttribute("role", ok ? "status" : "alert");
+  el.innerHTML = `<span class="status-dot ${ok ? "is-ok" : "is-bad"}" aria-hidden="true"></span><span class="toast-msg"></span><button type="button" class="toast-close" aria-label="Dismiss notification">×</button>`;
+  el.querySelector(".toast-msg").textContent = message;
+  let removed = false;
+  const dismiss = () => {
+    if (removed) return;
+    removed = true;
+    el.style.opacity = "0";
+    setTimeout(() => el.remove(), 180);
+  };
+  el.querySelector(".toast-close").onclick = dismiss;
   stack.appendChild(el);
-  setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 220); }, 3400);
+  if (ok) {
+    let remaining = 3400;
+    let startedAt = Date.now();
+    let timer = setTimeout(dismiss, remaining);
+    const pause = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+        remaining = Math.max(800, remaining - (Date.now() - startedAt));
+      }
+    };
+    const resume = () => {
+      if (!removed && !timer) {
+        startedAt = Date.now();
+        timer = setTimeout(dismiss, remaining);
+      }
+    };
+    el.addEventListener("mouseenter", pause);
+    el.addEventListener("mouseleave", resume);
+    el.addEventListener("focusin", pause);
+    el.addEventListener("focusout", resume);
+  }
 }
 
 function applyTheme(id) {
@@ -185,12 +222,12 @@ let macroRec = { active: false, lastT: 0 };
 /* Real Cosmic Byte Sentinel HD studio render with live animated RGB & DPI wheel masks */
 function createMouseSvg(prefix, showPins = true) {
   const pins = showPins ? `
-    <button type="button" class="sentinel-pin" data-btn="0" style="left:26%;top:18%" title="Left button">1</button>
-    <button type="button" class="sentinel-pin" data-btn="1" style="left:74%;top:18%" title="Right button">2</button>
-    <button type="button" class="sentinel-pin" data-btn="2" style="left:50%;top:7.5%" title="Middle button">3</button>
-    <button type="button" class="sentinel-pin" data-btn="3" style="left:-7%;top:33%" title="Forward">4</button>
-    <button type="button" class="sentinel-pin" data-btn="4" style="left:-7%;top:48%" title="Backward">5</button>
-    <button type="button" class="sentinel-pin" data-btn="5" style="left:50%;top:33.5%" title="DPI loop">6</button>
+    <button type="button" class="sentinel-pin" data-btn="0" style="left:26%;top:18%" title="Left button" aria-label="Button 1: Left button">1</button>
+    <button type="button" class="sentinel-pin" data-btn="1" style="left:74%;top:18%" title="Right button" aria-label="Button 2: Right button">2</button>
+    <button type="button" class="sentinel-pin" data-btn="2" style="left:50%;top:7.5%" title="Middle button" aria-label="Button 3: Middle button">3</button>
+    <button type="button" class="sentinel-pin" data-btn="3" style="left:-7%;top:33%" title="Forward" aria-label="Button 4: Forward">4</button>
+    <button type="button" class="sentinel-pin" data-btn="4" style="left:-7%;top:48%" title="Backward" aria-label="Button 5: Backward">5</button>
+    <button type="button" class="sentinel-pin" data-btn="5" style="left:50%;top:33.5%" title="DPI loop" aria-label="Button 6: DPI loop">6</button>
   ` : "";
   return `
   <div class="sentinel-photo-stage" data-prefix="${prefix}">
@@ -271,6 +308,7 @@ function initAsciiField() {
   window.addEventListener("resize", resize);
 
   function draw(now) {
+    raf = 0;
     const t = now * 0.0006;
     ctx.clearRect(0, 0, w, h);
     const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").trim() || "93 222 137";
@@ -288,59 +326,71 @@ function initAsciiField() {
         ctx.fillText(ch, x, y);
       }
     }
-    if (!reduced) raf = requestAnimationFrame(draw);
+    if (!reduced && !document.hidden) raf = requestAnimationFrame(draw);
   }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0; }
+    else if (!document.hidden && !reduced && !raf) raf = requestAnimationFrame(draw);
+  });
   draw(0);
 }
 
 /* Animate all mounted real Sentinel photos + honeycomb RGB & DPI wheel masks */
-function animateLeds(now) {
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let ledRaf = 0;
+function renderLedFrame(now) {
   const prof = activeProfile();
-  if (prof) {
-    const t = Math.max(0, (now - state.ledEpoch) * 0.001);
-    const isOff = prof.lighting.mode === "Off";
-    const stopCount = prof.lighting.mode === "ColorfulSteady" ? 6 : 5;
-    const stops = [];
-    for (let i = 0; i <= stopCount; i++) {
-      stops.push(`${rgbCss(sampleLed(prof.lighting, t, i / stopCount))} ${Math.round((i / stopCount) * 100)}%`);
-    }
-    const cMid = sampleLed(prof.lighting, t, 0.5);
-    const dpiRgb = prof.dpi.stages[prof.dpi.active_stage]?.color || [93, 222, 137];
-    const angle = (prof.lighting.mode === "ColorfulSteady" || prof.lighting.mode === "ColorfulStreaming" || prof.lighting.mode === "Wave") ? "90deg" : "125deg";
-    const grad = isOff
-      ? "none"
-      : `linear-gradient(${angle}, ${stops.join(",")})`;
-    const wheelCss = rgbCss(dpiRgb);
+  if (!prof) return;
+  const t = prefersReducedMotion.matches ? 0 : Math.max(0, (now - state.ledEpoch) * 0.001);
+  const isOff = prof.lighting.mode === "Off";
+  const stopCount = prof.lighting.mode === "ColorfulSteady" ? 6 : 5;
+  const stops = [];
+  for (let i = 0; i <= stopCount; i++) {
+    stops.push(`${rgbCss(sampleLed(prof.lighting, t, i / stopCount))} ${Math.round((i / stopCount) * 100)}%`);
+  }
+  const cMid = sampleLed(prof.lighting, t, 0.5);
+  const dpiRgb = prof.dpi.stages[prof.dpi.active_stage]?.color || [93, 222, 137];
+  const angle = (prof.lighting.mode === "ColorfulSteady" || prof.lighting.mode === "ColorfulStreaming" || prof.lighting.mode === "Wave") ? "90deg" : "125deg";
+  const grad = isOff
+    ? "none"
+    : `linear-gradient(${angle}, ${stops.join(",")})`;
+  const wheelCss = rgbCss(dpiRgb);
 
-    ["ov", "lt", "bt"].forEach((p) => {
-      document.querySelectorAll(`.${p}-rgb-layer, .${p}-rgb-bloom`).forEach((el) => {
-        el.style.background = grad;
-        el.style.opacity = isOff ? "0" : (el.classList.contains("sentinel-rgb-bloom") ? "0.75" : "1");
-      });
-      document.querySelectorAll(`.${p}-wheel-layer`).forEach((el) => {
-        el.style.background = wheelCss;
-        el.style.opacity = "0.98";
-      });
+  ["ov", "lt", "bt"].forEach((p) => {
+    document.querySelectorAll(`.${p}-rgb-layer, .${p}-rgb-bloom`).forEach((el) => {
+      el.style.background = grad;
+      el.style.opacity = isOff ? "0" : (el.classList.contains("sentinel-rgb-bloom") ? "0.75" : "1");
     });
-
-    const glowCss = isOff ? "transparent" : rgbCss(cMid);
-    ["overview-glow", "light-glow", "btn-glow"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.style.background = glowCss;
+    document.querySelectorAll(`.${p}-wheel-layer`).forEach((el) => {
+      el.style.background = wheelCss;
+      el.style.opacity = "0.98";
     });
+  });
 
-    const bar = document.getElementById("lightbar-preview");
-    if (bar) {
-      if (isOff) {
-        bar.style.background = "#1a1e24";
-        bar.style.boxShadow = "inset 0 0 0 1px rgba(255,255,255,0.06)";
-      } else {
-        bar.style.background = `linear-gradient(90deg, ${stops.join(",")})`;
-        bar.style.boxShadow = `inset 0 0 0 1px rgba(255,255,255,0.08), 0 0 24px -6px ${rgbCss(cMid, 0.75)}`;
-      }
+  const glowCss = isOff ? "transparent" : rgbCss(cMid);
+  ["overview-glow", "light-glow", "btn-glow"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.background = glowCss;
+  });
+
+  const bar = document.getElementById("lightbar-preview");
+  if (bar) {
+    if (isOff) {
+      bar.style.background = "#1a1e24";
+      bar.style.boxShadow = "inset 0 0 0 1px rgba(255,255,255,0.06)";
+    } else {
+      bar.style.background = `linear-gradient(90deg, ${stops.join(",")})`;
+      bar.style.boxShadow = `inset 0 0 0 1px rgba(255,255,255,0.08), 0 0 24px -6px ${rgbCss(cMid, 0.75)}`;
     }
   }
-  requestAnimationFrame(animateLeds);
+}
+
+function animateLeds(now) {
+  ledRaf = 0;
+  renderLedFrame(now);
+  if (!prefersReducedMotion.matches && !document.hidden) {
+    ledRaf = requestAnimationFrame(animateLeds);
+  }
 }
 
 /* Rendering Helpers */
@@ -375,9 +425,12 @@ function renderThemeSelectors() {
   dots.innerHTML = "";
   THEMES.forEach((t) => {
     const b = document.createElement("button");
+    b.type = "button";
     b.className = `theme-dot ${state.uiTheme === t.id ? "is-active" : ""}`;
     b.style.background = t.hex;
     b.title = t.label;
+    b.setAttribute("aria-label", `${t.label} accent theme`);
+    b.setAttribute("aria-pressed", String(state.uiTheme === t.id));
     b.onclick = () => {
       applyTheme(t.id);
       if (state.app) { state.app.accent = t.rust; send("save_state", { state: state.app }); }
@@ -390,8 +443,10 @@ function renderThemeSelectors() {
     gal.innerHTML = "";
     THEMES.forEach((t) => {
       const b = document.createElement("button");
+      b.type = "button";
       b.className = `theme-tile ${state.uiTheme === t.id ? "is-active" : ""}`;
-      b.innerHTML = `<span class="theme-swatch" style="background:${t.hex}"></span><span>${t.label}</span>`;
+      b.setAttribute("aria-pressed", String(state.uiTheme === t.id));
+      b.innerHTML = `<span class="theme-swatch" style="background:${t.hex}" aria-hidden="true"></span><span>${escHtml(t.label)}</span>`;
       b.onclick = () => {
         applyTheme(t.id);
         if (state.app) { state.app.accent = t.rust; send("save_state", { state: state.app }); }
@@ -543,12 +598,12 @@ function renderDpiPage() {
     const row = document.createElement("div");
     row.className = `dpi-row ${isAct ? "is-active" : ""} ${!st.enabled ? "is-disabled" : ""}`;
     row.innerHTML = `
-      <button type="button" class="switch" role="switch" aria-checked="${st.enabled}" title="Enable stage ${i+1}"></button>
+      <button type="button" class="switch" role="switch" aria-checked="${st.enabled}" aria-label="Enable DPI stage ${i+1}" title="Enable stage ${i+1}"></button>
       <button type="button" class="dpi-stage-btn">Stage ${i + 1}</button>
-      <input type="range" class="om-range" min="0" max="${PMW3325_LADDER.length - 1}" step="1" value="${idx}" ${!st.enabled ? "disabled" : ""}/>
+      <input type="range" class="om-range" aria-label="Stage ${i+1} DPI" min="0" max="${PMW3325_LADDER.length - 1}" step="1" value="${idx}" ${!st.enabled ? "disabled" : ""}/>
       <span class="dpi-num mono">${st.dpi} DPI</span>
       <span class="dpi-code mono">0x${(idx + 1).toString(16).toUpperCase().padStart(2, "0")}</span>
-      <input type="color" class="color-input" value="${rgbToHex(st.color)}" title="Stage ${i+1} LED color"/>
+      <input type="color" class="color-input" aria-label="Stage ${i+1} LED color" value="${rgbToHex(st.color)}" title="Stage ${i+1} LED color"/>
     `;
     const [sw, stageBtn, range, numSpan, codeSpan, color] = row.children;
     setRangeFill(range);
@@ -639,7 +694,7 @@ function renderLightingPage() {
   pal.classList.remove("hidden");
 
   if (l.mode === "Steady") {
-    pal.innerHTML = `<span class="setting-title">Static color</span><div class="palette-row"><div class="palette-chip"><input type="color" class="color-input" id="steady-col" value="${rgbToHex(l.steady_color)}"/><span class="mono">${rgbToHex(l.steady_color).toUpperCase()}</span></div></div>`;
+    pal.innerHTML = `<span class="setting-title">Static color</span><div class="palette-row"><div class="palette-chip"><input type="color" class="color-input" id="steady-col" aria-label="Static LED color" value="${rgbToHex(l.steady_color)}"/><span class="mono">${rgbToHex(l.steady_color).toUpperCase()}</span></div></div>`;
     document.getElementById("steady-col").onchange = (e) => {
       l.steady_color = hexToRgb(e.target.value); markDirty({ type: "apply_lighting", profile: prof }); renderAll();
     };
@@ -649,7 +704,7 @@ function renderLightingPage() {
     l.breathing_colors.forEach((rgb, i) => {
       const chip = document.createElement("div");
       chip.className = "palette-chip";
-      chip.innerHTML = `<input type="color" class="color-input" value="${rgbToHex(rgb)}"/>${l.breathing_colors.length > 1 ? `<button class="icon-btn" title="Remove">×</button>` : ""}`;
+      chip.innerHTML = `<input type="color" class="color-input" aria-label="Breathing color ${i+1}" value="${rgbToHex(rgb)}"/>${l.breathing_colors.length > 1 ? `<button type="button" class="icon-btn" title="Remove" aria-label="Remove breathing color ${i+1}">×</button>` : ""}`;
       chip.querySelector("input").onchange = (e) => {
         l.breathing_colors[i] = hexToRgb(e.target.value); markDirty({ type: "apply_lighting", profile: prof }); renderAll();
       };
@@ -676,6 +731,7 @@ function renderLightingPage() {
     l.multi_colors.forEach((rgb, i) => {
       const inp = document.createElement("input");
       inp.type = "color"; inp.className = "color-input"; inp.value = rgbToHex(rgb);
+      inp.setAttribute("aria-label", `Zone ${i+1} static color`);
       inp.onchange = () => { l.multi_colors[i] = hexToRgb(inp.value); markDirty({ type: "apply_lighting", profile: prof }); renderAll(); };
       row.appendChild(inp);
     });
@@ -685,10 +741,12 @@ function renderLightingPage() {
     l.flicker_colors.forEach((rgb, i) => {
       const inp = document.createElement("input");
       inp.type = "color"; inp.className = "color-input"; inp.value = rgbToHex(rgb);
+      inp.setAttribute("aria-label", `Flicker color ${i+1}`);
       inp.onchange = () => { l.flicker_colors[i] = hexToRgb(inp.value); markDirty({ type: "apply_lighting", profile: prof }); renderAll(); };
       row.appendChild(inp);
     });
   }
+  renderLedFrame(performance.now());
 }
 
 function renderPerformancePage() {
@@ -791,10 +849,25 @@ function renderMacrosPage() {
     state.app.macros.forEach((m) => {
       const card = document.createElement("div");
       card.className = `macro-slot-card ${m.slot === state.selectedMacroSlot ? "is-active" : ""}`;
-      card.innerHTML = `<div><strong>Slot ${m.slot} · ${m.name}</strong><div class="setting-desc">${m.events.length} / 125 events</div></div><button class="om-btn is-sm is-ghost">Delete</button>`;
-      card.onclick = () => { state.selectedMacroSlot = m.slot; renderMacrosPage(); };
-      card.querySelector("button").onclick = (e) => {
+      card.innerHTML = `<button type="button" class="macro-slot-btn"><strong>Slot ${m.slot} · ${escHtml(m.name)}</strong><div class="setting-desc">${m.events.length} / 125 events</div></button><button type="button" class="om-btn is-sm is-ghost" aria-label="Delete macro ${escHtml(m.name)}">Delete</button>`;
+      card.querySelector(".macro-slot-btn").onclick = () => { state.selectedMacroSlot = m.slot; renderMacrosPage(); };
+      const delBtn = card.querySelector(".om-btn");
+      let armed = false;
+      let armTimer = null;
+      delBtn.onclick = (e) => {
         e.stopPropagation();
+        if (!armed) {
+          armed = true;
+          delBtn.textContent = "Confirm?";
+          delBtn.classList.add("is-danger-confirm");
+          armTimer = setTimeout(() => {
+            armed = false;
+            delBtn.textContent = "Delete";
+            delBtn.classList.remove("is-danger-confirm");
+          }, 3500);
+          return;
+        }
+        if (armTimer) clearTimeout(armTimer);
         state.app.macros = state.app.macros.filter((x) => x.slot !== m.slot);
         state.selectedMacroSlot = state.app.macros[0]?.slot ?? null;
         send("save_state", { state: state.app });
@@ -893,10 +966,10 @@ function renderMacrosPage() {
     row.innerHTML = `
       <span style="color:${ev.release ? "var(--warn)" : "var(--ok)"}">${String(idx+1).padStart(2,"0")}. ${labelFor(ev)}</span>
       <div class="btn-row">
-        <input type="number" class="ev-delay-in" min="0" max="4095" value="${ev.delay_ms}" title="Delay ms"/>
-        <button class="icon-btn" data-mv="-1" title="Move up">↑</button>
-        <button class="icon-btn" data-mv="1" title="Move down">↓</button>
-        <button class="icon-btn" data-rm="1" title="Remove">×</button>
+        <input type="number" class="ev-delay-in" min="0" max="4095" value="${ev.delay_ms}" title="Delay ms" aria-label="Event ${idx+1} delay in milliseconds"/>
+        <button type="button" class="icon-btn" data-mv="-1" title="Move up" aria-label="Move event ${idx+1} up">↑</button>
+        <button type="button" class="icon-btn" data-mv="1" title="Move down" aria-label="Move event ${idx+1} down">↓</button>
+        <button type="button" class="icon-btn" data-rm="1" title="Remove" aria-label="Remove event ${idx+1}">×</button>
       </div>`;
     row.querySelector(".ev-delay-in").onchange = (e) => {
       ev.delay_ms = Math.max(0, Math.min(4095, parseInt(e.target.value, 10) || 0));
@@ -942,7 +1015,7 @@ function renderSystemPage() {
 
     const fb = document.getElementById("fallback-profile-select");
     const rs = document.getElementById("rule-profile-sel");
-    const opts = state.app.profiles.map((p, i) => `<option value="${i}">${i+1}. ${p.name}</option>`).join("");
+    const opts = state.app.profiles.map((p, i) => `<option value="${i}">${i+1}. ${escHtml(p.name)}</option>`).join("");
     fb.innerHTML = opts; fb.value = String(state.app.fallback_profile || 0);
     rs.innerHTML = opts;
 
@@ -956,7 +1029,7 @@ function renderSystemPage() {
         const pn = state.app.profiles[r.profile_index]?.name || `Profile ${r.profile_index+1}`;
         const row = document.createElement("div");
         row.className = "hid-item";
-        row.innerHTML = `<div class="hid-item-top"><span class="mono" style="color:var(--accent)">${r.exe_name}</span><div class="btn-row"><span class="badge">${pn}</span><button class="icon-btn" title="Remove">×</button></div></div>`;
+        row.innerHTML = `<div class="hid-item-top"><span class="mono" style="color:var(--accent)">${escHtml(r.exe_name)}</span><div class="btn-row"><span class="badge">${escHtml(pn)}</span><button type="button" class="icon-btn" title="Remove" aria-label="Remove rule for ${escHtml(r.exe_name)}">×</button></div></div>`;
         row.querySelector("button").onclick = () => {
           state.app.app_rules.splice(ri, 1);
           send("save_state", { state: state.app }); renderSystemPage();
@@ -985,7 +1058,7 @@ function renderSystemLive() {
           <strong class="mono" style="color:${isSen ? "var(--accent)" : "var(--text-1)"}">${c.vid.toString(16).toUpperCase().padStart(4,"0")}:${c.pid.toString(16).toUpperCase().padStart(4,"0")}</strong>
           <span class="badge ${isSen ? "is-accent" : ""}">${c.role}</span>
         </div>
-        <div class="hid-item-meta mono">${c.product ? c.product + " · " : ""}FW 0x${c.version.toString(16).toUpperCase().padStart(4,"0")} · UP 0x${c.usage_page.toString(16).toUpperCase().padStart(4,"0")} · In ${c.input_len} · Out ${c.output_len} · Feat ${c.feature_len}</div>
+        <div class="hid-item-meta mono">${c.product ? escHtml(c.product) + " · " : ""}FW 0x${c.version.toString(16).toUpperCase().padStart(4,"0")} · UP 0x${c.usage_page.toString(16).toUpperCase().padStart(4,"0")} · In ${c.input_len} · Out ${c.output_len} · Feat ${c.feature_len}</div>
       `;
       hid.appendChild(item);
     });
@@ -998,10 +1071,10 @@ function renderSystemLive() {
   } else {
     log.innerHTML = state.logs.slice(-80).map((e) => `
       <div class="log-row">
-        <span style="color:var(--text-4)">${e.timestamp}</span>
-        <span class="log-dir ${e.direction}">${e.direction}</span>
-        <span style="color:var(--text-1)">${e.summary}</span>
-        ${e.hex ? `<div class="log-hex">${e.hex}</div>` : ""}
+        <span style="color:var(--text-4)">${escHtml(e.timestamp)}</span>
+        <span class="log-dir ${escHtml(e.direction)}">${escHtml(e.direction)}</span>
+        <span style="color:var(--text-1)">${escHtml(e.summary)}</span>
+        ${e.hex ? `<div class="log-hex">${escHtml(e.hex)}</div>` : ""}
       </div>
     `).join("");
     log.scrollTop = log.scrollHeight;
@@ -1063,7 +1136,12 @@ function drawPollingCanvas() {
 /* Navigation & Wiring */
 function setPage(page) {
   state.page = page;
-  document.querySelectorAll(".nav-item").forEach((n) => n.classList.toggle("is-active", n.dataset.page === page));
+  document.querySelectorAll(".nav-item").forEach((n) => {
+    const active = n.dataset.page === page;
+    n.classList.toggle("is-active", active);
+    if (active) n.setAttribute("aria-current", "page");
+    else n.removeAttribute("aria-current");
+  });
   document.querySelectorAll(".page").forEach((p) => p.classList.toggle("is-active", p.dataset.page === page));
   const titles = { universal:"Device studio", overview:"Overview", dpi:"DPI stages", lighting:"LED lighting", performance:"Performance", buttons:"Buttons", macros:"Macros", system:"Windows & HID" };
   document.getElementById("crumb-page").textContent = titles[page] || page;
@@ -1088,7 +1166,8 @@ window.__sentinelReceive = (msg) => {
   } else if (msg.type === "live_input") {
     const prof = activeProfile();
     if (prof) {
-      prof.dpi.active_stage = msg.active_stage;
+      const maxStage = Math.max(0, prof.dpi.stages.length - 1);
+      prof.dpi.active_stage = Math.max(0, Math.min(maxStage, msg.active_stage || 0));
       if (msg.polling_hz) prof.polling_hz = msg.polling_hz;
       renderAll();
     }
@@ -1097,14 +1176,15 @@ window.__sentinelReceive = (msg) => {
     renderSystemPage();
   } else if (msg.type === "imported_profiles") {
     state.app = msg.state;
-    state.dirty += 1;
+    state.lastSavedSnapshot = JSON.stringify(msg.state);
+    state.dirty = msg.state?.auto_apply ? 0 : state.dirty + 1;
     renderAll();
   } else if (msg.type === "export_json_ready") {
     const blob = new Blob([msg.json], { type: "application/json" });
     const a = document.createElement("a");
     const dt = new Date().toISOString().slice(0, 10);
     a.href = URL.createObjectURL(blob);
-    a.download = `sentinel-control-backup-${dt}.json`;
+    a.download = `omnimouse-backup-${dt}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     showToast(`Exported backup (${a.download})`, true);
@@ -1146,8 +1226,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // Inline DPI stepper on hero stage
   const stepDpi = (dir) => {
     const p = activeProfile();
-    if (!p) return;
-    const st = p.dpi.stages[p.dpi.active_stage];
+    if (!p || !p.dpi.stages.length) return;
+    const clamped = Math.max(0, Math.min(p.dpi.stages.length - 1, p.dpi.active_stage || 0));
+    p.dpi.active_stage = clamped;
+    const st = p.dpi.stages[clamped];
     const curIdx = Math.max(0, PMW3325_LADDER.indexOf(st.dpi));
     const nextIdx = Math.max(0, Math.min(PMW3325_LADDER.length - 1, curIdx + dir));
     if (nextIdx === curIdx) return;
@@ -1164,6 +1246,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const cmdList = document.getElementById("cmd-list");
   let cmdSel = 0;
   let cmdMatches = [];
+  let cmdReturnFocus = null;
 
   const buildCommands = () => {
     const p = activeProfile();
@@ -1212,14 +1295,29 @@ document.addEventListener("DOMContentLoaded", () => {
     cmdMatches = buildCommands().filter((c) => !q || c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q));
     if (cmdSel >= cmdMatches.length) cmdSel = 0;
     cmdList.innerHTML = cmdMatches.length
-      ? cmdMatches.slice(0, 14).map((c, i) => `<button class="cmd-item ${i === cmdSel ? "is-selected" : ""}" data-ci="${i}"><span>${c.label}</span><small>${c.group}</small></button>`).join("")
+      ? cmdMatches.slice(0, 14).map((c, i) => `<button type="button" class="cmd-item ${i === cmdSel ? "is-selected" : ""}" data-ci="${i}"><span>${escHtml(c.label)}</span><small>${escHtml(c.group)}</small></button>`).join("")
       : `<div class="setting-desc" style="padding:14px">No matching commands</div>`;
     cmdList.querySelectorAll(".cmd-item").forEach((el) => {
       el.onclick = () => { const c = cmdMatches[parseInt(el.dataset.ci, 10)]; closeCmd(); c?.run(); };
     });
   };
-  const openCmd = () => { cmdBackdrop.classList.remove("hidden"); cmdInput.value = ""; cmdSel = 0; renderCmdList(); cmdInput.focus(); };
-  const closeCmd = () => cmdBackdrop.classList.add("hidden");
+  const openCmd = () => {
+    cmdReturnFocus = document.activeElement;
+    cmdBackdrop.classList.remove("hidden");
+    cmdBackdrop.setAttribute("aria-hidden", "false");
+    cmdInput.value = "";
+    cmdSel = 0;
+    renderCmdList();
+    cmdInput.focus();
+  };
+  const closeCmd = () => {
+    cmdBackdrop.classList.add("hidden");
+    cmdBackdrop.setAttribute("aria-hidden", "true");
+    if (cmdReturnFocus && typeof cmdReturnFocus.focus === "function") {
+      cmdReturnFocus.focus();
+      cmdReturnFocus = null;
+    }
+  };
 
   document.getElementById("btn-open-cmd").onclick = openCmd;
   cmdBackdrop.onclick = (e) => { if (e.target === cmdBackdrop) closeCmd(); };
@@ -1248,16 +1346,29 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
     }
+    const isUniversal = document.getElementById("shell")?.classList.contains("is-universal");
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmd(); return; }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); applyAll(); return; }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "q") { e.preventDefault(); saveAndExit(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      if (isUniversal) showToast("Settings apply immediately for this device", true);
+      else applyAll();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "q") {
+      e.preventDefault();
+      if (isUniversal) showToast("Settings apply immediately — close the window to exit", true);
+      else saveAndExit();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") { e.preventDefault(); document.getElementById("shell").classList.toggle("is-collapsed"); return; }
     if (e.key === "Escape" && !cmdBackdrop.classList.contains("hidden")) { closeCmd(); return; }
     const tag = (e.target.tagName || "").toLowerCase();
-    if (!e.ctrlKey && !e.metaKey && !e.altKey && tag !== "input" && tag !== "select" && cmdBackdrop.classList.contains("hidden")) {
-      const pages = ["overview","dpi","lighting","performance","buttons","macros","system"];
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && tag !== "input" && tag !== "select" && tag !== "textarea" && !e.target.isContentEditable && cmdBackdrop.classList.contains("hidden")) {
+      const pages = isUniversal
+        ? ["universal","performance","system"]
+        : ["overview","dpi","lighting","performance","buttons","macros","system"];
       const num = parseInt(e.key, 10);
-      if (num >= 1 && num <= 7) setPage(pages[num - 1]);
+      if (num >= 1 && num <= pages.length) setPage(pages[num - 1]);
     }
   });
   window.addEventListener("keyup", (e) => {
@@ -1342,8 +1453,13 @@ document.addEventListener("DOMContentLoaded", () => {
     showToast(`Added rule: ${exe} → ${state.app.profiles[idx]?.name}`, true);
   };
   document.getElementById("btn-pending-discard").onclick = () => {
-    if (state.lastSavedSnapshot) state.app = JSON.parse(state.lastSavedSnapshot);
-    state.dirty = 0; renderAll();
+    if (state.lastSavedSnapshot) {
+      state.app = JSON.parse(state.lastSavedSnapshot);
+      send("save_state", { state: state.app });
+    }
+    state.dirty = 0;
+    renderAll();
+    showToast("Reverted unsaved changes", true);
   };
 
   // Actions
@@ -1390,7 +1506,25 @@ document.addEventListener("DOMContentLoaded", () => {
     activeProfile().name = v; send("save_state", { state: state.app }); renderAll(); showToast(`Renamed profile to "${v}"`);
   };
   document.getElementById("btn-import-psf").onclick = () => send("import_official_profiles");
-  document.getElementById("btn-reset-profile").onclick = () => {
+  let resetArmed = false;
+  let resetTimer = null;
+  const resetBtn = document.getElementById("btn-reset-profile");
+  resetBtn.onclick = () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      resetBtn.textContent = "Confirm reset?";
+      resetBtn.classList.add("is-danger-confirm");
+      resetTimer = setTimeout(() => {
+        resetArmed = false;
+        resetBtn.textContent = "Reset";
+        resetBtn.classList.remove("is-danger-confirm");
+      }, 3500);
+      return;
+    }
+    if (resetTimer) clearTimeout(resetTimer);
+    resetArmed = false;
+    resetBtn.textContent = "Reset";
+    resetBtn.classList.remove("is-danger-confirm");
     send("reset_profile");
   };
 
@@ -1510,8 +1644,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  window.addEventListener("resize", () => {
+    if (state.page === "performance") drawPollingCanvas();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && ledRaf) { cancelAnimationFrame(ledRaf); ledRaf = 0; }
+    else if (!document.hidden && !prefersReducedMotion.matches && !ledRaf) ledRaf = requestAnimationFrame(animateLeds);
+  });
   applyTheme(state.uiTheme);
   initAsciiField();
-  requestAnimationFrame(animateLeds);
+  if (prefersReducedMotion.matches) renderLedFrame(performance.now());
+  else ledRaf = requestAnimationFrame(animateLeds);
   send("ready");
 });

@@ -18,7 +18,9 @@ cargo test --locked
 # Build standalone optimized executable (target\release\omnimouse.exe)
 cargo build --release --locked
 
-# Optional: rebuild embedded @openmouse/protocol bundle
+# Optional: rebuild embedded @openmouse/protocol bundle (pinned commit; requires Node.js + esbuild)
+git -C <path-to-OpenMouse-mouse-protocol> checkout 7f0c253cb5211d6d6485e00cd11e147901dc8fed
+npx --yes esbuild --version
 node scripts\bundle-openmouse-protocol.mjs <path-to-OpenMouse-mouse-protocol>
 
 # Build Windows installer (requires Inno Setup 6)

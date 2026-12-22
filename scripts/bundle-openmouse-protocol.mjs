@@ -8,11 +8,12 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const repoDir = process.argv[2];
-if (!repoDir || !fs.existsSync(path.join(repoDir, "package.json"))) {
+const rawRepoDir = process.argv[2];
+if (!rawRepoDir || !fs.existsSync(path.join(rawRepoDir, "package.json"))) {
   console.error("Usage: node scripts/bundle-openmouse-protocol.mjs <path-to-OpenMouse-mouse-protocol>");
   process.exit(1);
 }
+const repoDir = path.resolve(rawRepoDir);
 
 const pkg = JSON.parse(fs.readFileSync(path.join(repoDir, "package.json"), "utf8"));
 const aliasMap = new Map();
@@ -20,7 +21,7 @@ for (const [k, v] of Object.entries(pkg.exports)) {
   const imp = typeof v === "string" ? v : v.import;
   if (!imp) continue;
   const spec = k === "." ? "@openmouse/protocol" : "@openmouse/protocol/" + k.slice(2);
-  const tsPath = path.join(repoDir, imp.replace(/^\.\/dist\//, "src/").replace(/\.js$/, ".ts"));
+  const tsPath = path.resolve(repoDir, imp.replace(/^\.\/dist\//, "src/").replace(/\.js$/, ".ts"));
   if (fs.existsSync(tsPath)) aliasMap.set(spec, tsPath);
 }
 
@@ -48,7 +49,7 @@ const outFile = path.resolve("ui/protocol/om-protocol.js");
 fs.mkdirSync(path.dirname(outFile), { recursive: true });
 
 await esbuild.build({
-  entryPoints: [path.join(repoDir, "src/drivers/index.ts")],
+  entryPoints: [path.resolve(repoDir, "src/drivers/index.ts")],
   bundle: true,
   format: "iife",
   globalName: "OpenMouseProtocol",

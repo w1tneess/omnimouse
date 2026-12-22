@@ -2,6 +2,17 @@
 
 All notable changes to OmniMouse (formerly Sentinel Control) are documented in this file.
 
+## [1.0.2] - 2026-12-22
+
+### Fixed
+- **Generic Win32 HID bridge hardening (`src/hid_generic.rs`):** Separated dedicated control handles from `FILE_FLAG_OVERLAPPED` `ReadFile` input handles (`WaitForMultipleObjects` + `CancelIoEx` + `GetOverlappedResult`), wrapped handles in `Arc<HandleGuard>` to prevent use-after-close across IPC workers, serialized `open`/`close`/`close_all` with `lifecycle_mu`, added zero-access fallback for OS-locked mouse-class control collections (e.g. Razer), tracked per-report-ID feature lengths for undeclared feature reports (e.g. Razer 90-byte report ID `0`), and computed per-report-ID body lengths.
+- **Multi-device discovery & WebHID lifecycle (`ui/webhid-bridge.js`, `ui/universal.js`):** Grouped identical mice by physical interface path (`#1`, `#2`), coalesced concurrent `open()` calls and awaited in-flight opens in `close()`, added `selectionGen` stale-refresh guards, read capability hints from `status.ui`, merged overlapping lighting edits with rollback on failure, cleared empty-rescan counts/metadata, and hid Sentinel-only Performance controls in universal mode.
+- **Persistence, hotplug & safety (`src/main.rs`, `src/hid_win.rs`, `ui/app.js`):** Persisted imported JSON backups via `save_state`, synced **Discard** back to disk, tracked `listener_alive` on Sentinel's `0x05` input listener so replugging restarts live DPI/polling sync, reset `last_switched_profile` when toggling auto-switch, guarded universal-mode `1–7`/`Ctrl+S`/`Ctrl+Q` shortcuts, clamped `active_stage`, escaped dynamic HTML strings (`escHtml`), redrew the polling canvas on resize, and updated leftover rebrand labels/backup filename (`omnimouse-backup-*.json`).
+
+### Improved
+- **WCAG 2.2 accessibility & polish:** Added unified `:focus-visible` rings across all controls (including `.om-range`), `aria-label` names on switches/sliders/color inputs/pins/icon buttons, `aria-current="page"` on active nav items, keyboard-accessible `<button>` macro slots, `aria-hidden` + focus restoration for the `Ctrl+K` Command Palette, two-step inline confirmation for destructive **Reset** and **Delete macro** actions, persistent dismissible error toasts (`role="alert"`) with hover-pause for success toasts, `text-wrap: balance/pretty`, tactile `:active` press scale, and `visibilitychange` + `prefers-reduced-motion` pausing for background `requestAnimationFrame` loops.
+- **Build scripts & docs:** Resolved absolute paths in `scripts/bundle-openmouse-protocol.mjs`, added `#build-from-source` anchor + pinned commit + `esbuild` setup in `README.md`/`CONTRIBUTING.md`, and clarified automatic discovery metadata access in `SECURITY.md`.
+
 ## [1.0.1] - 2026-12-21
 
 ### Fixed

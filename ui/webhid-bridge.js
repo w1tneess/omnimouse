@@ -77,12 +77,23 @@
 
     async open() {
       if (this.opened) return;
-      await callNative("open", { path: this._path });
-      this.opened = true;
-      openDevices.set(this._path, this);
+      if (this._openPromise) return this._openPromise;
+      this._openPromise = (async () => {
+        try {
+          await callNative("open", { path: this._path });
+          this.opened = true;
+          openDevices.set(this._path, this);
+        } finally {
+          this._openPromise = null;
+        }
+      })();
+      return this._openPromise;
     }
 
     async close() {
+      if (this._openPromise) {
+        try { await this._openPromise; } catch {}
+      }
       if (!this.opened) return;
       this.opened = false;
       openDevices.delete(this._path);
@@ -127,6 +138,17 @@
     }
   }
 
+  function physicalInterfaceKey(dev) {
+    const raw = (dev._path || "").toLowerCase();
+    const parts = raw.split("#");
+    if (parts.length >= 3) {
+      const idSeg = parts[1].replace(/&col[0-9a-f]+$/i, "");
+      const instSeg = parts[2].replace(/&[0-9a-f]{4}$/i, "");
+      return `${idSeg}#${instSeg}`;
+    }
+    return raw || `${dev.vendorId.toString(16)}:${dev.productId.toString(16)}`;
+  }
+
   /**
    * Discovers every connected mouse / OpenMouse-compatible HID interface and
    * returns a deduplicated catalog sorted with Sentinel M019 first, then
@@ -138,7 +160,7 @@
     const devices = (rawList || []).map((info) => new NativeHidDevice(info));
 
     const catalog = [];
-    const seenGroups = new Map(); // "vid:pid" -> best entry
+    const seenGroups = new Map(); // physicalInterfaceKey -> best entry
 
     // 1. Keep verified Cosmic Byte Sentinel (248A:5B2E/5B2F) bound to native Rust backend
     const hasSentinel = devices.some((d) => d.vendorId === 0x248a && (d.productId === 0x5b2e || d.productId === 0x5b2f));
@@ -159,6 +181,8 @@
     }
 
     // 2. Match all other HID interfaces against @openmouse/protocol (65+ brands)
+    //    Group by physical device interface (not VID/PID alone) so two identical
+    //    connected mice remain separately selectable.
     for (const dev of devices) {
       if (dev.vendorId === 0x248a && (dev.productId === 0x5b2e || dev.productId === 0x5b2f)) continue;
       if (!om || typeof om.createSupportedClient !== "function") continue;
@@ -170,7 +194,8 @@
       }
       if (score <= 0) continue;
 
-      const key = `${dev.vendorId.toString(16)}:${dev.productId.toString(16)}`;
+      const key = physicalInterfaceKey(dev);
+      const vidPid = `${dev.vendorId.toString(16).toUpperCase().padStart(4, "0")}:${dev.productId.toString(16).toUpperCase().padStart(4, "0")}`;
       const prev = seenGroups.get(key);
       if (!prev || score > prev.score) {
         let brand = "OpenMouse";
@@ -179,46 +204,68 @@
           if (probe) brand = om.deviceBrand(probe) || brand;
         } catch {}
         seenGroups.set(key, {
-          id: `om:${key}:${dev._path}`,
+          id: `om:${key}`,
           kind: "openmouse",
           brand,
           name: dev.productName,
           vendorId: dev.vendorId,
           productId: dev.productId,
           badge: brand,
-          subtitle: `${dev.vendorId.toString(16).toUpperCase().padStart(4,"0")}:${dev.productId.toString(16).toUpperCase().padStart(4,"0")} · OpenMouse`,
+          subtitle: `${vidPid} · OpenMouse`,
           device: dev,
           score,
         });
       }
     }
 
-    // 3. Add any generic mouse (UsagePage 0x01 / Usage 0x02) not yet represented
-    const genericSeen = new Set();
-    for (const dev of devices) {
-      if (dev.vendorId === 0x248a && (dev.productId === 0x5b2e || dev.productId === 0x5b2f)) continue;
-      const key = `${dev.vendorId.toString(16)}:${dev.productId.toString(16)}`;
-      if (seenGroups.has(key) || genericSeen.has(key)) continue;
-      const info = dev._info;
-      if (info.usagePage === 0x0001 && info.usage === 0x0002) {
-        genericSeen.add(key);
-        catalog.push({
-          id: `generic:${key}`,
-          kind: "generic",
-          brand: info.manufacturer || "Generic HID",
-          name: dev.productName,
-          vendorId: dev.vendorId,
-          productId: dev.productId,
-          badge: "Universal",
-          subtitle: `${dev.vendorId.toString(16).toUpperCase().padStart(4,"0")}:${dev.productId.toString(16).toUpperCase().padStart(4,"0")} · OS Controls`,
-          device: dev,
-          score: 0,
-          interfaces: devices.filter((d) => d.vendorId === dev.vendorId && d.productId === dev.productId).map((d) => d._info),
-        });
+    const matched = Array.from(seenGroups.values()).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+    const matchedCountByVidPid = new Map();
+    const matchedSeqByVidPid = new Map();
+    for (const m of matched) {
+      const vp = `${m.vendorId.toString(16)}:${m.productId.toString(16)}`;
+      matchedCountByVidPid.set(vp, (matchedCountByVidPid.get(vp) || 0) + 1);
+    }
+    for (const m of matched) {
+      const vp = `${m.vendorId.toString(16)}:${m.productId.toString(16)}`;
+      if ((matchedCountByVidPid.get(vp) || 0) > 1) {
+        const idx = (matchedSeqByVidPid.get(vp) || 0) + 1;
+        matchedSeqByVidPid.set(vp, idx);
+        m.name = `${m.name} (#${idx})`;
       }
     }
 
-    const matched = Array.from(seenGroups.values()).sort((a, b) => b.score - a.score);
+    // 3. Add any generic mouse (UsagePage 0x01 / Usage 0x02) not already covered
+    //    by a matched OpenMouse entry for the same physical device count.
+    const genericSeen = new Set();
+    const genericSeqByVidPid = new Map();
+    for (const dev of devices) {
+      if (dev.vendorId === 0x248a && (dev.productId === 0x5b2e || dev.productId === 0x5b2f)) continue;
+      const info = dev._info;
+      if (info.usagePage !== 0x0001 || info.usage !== 0x0002) continue;
+      const gKey = physicalInterfaceKey(dev);
+      if (genericSeen.has(gKey)) continue;
+      genericSeen.add(gKey);
+      const vp = `${dev.vendorId.toString(16)}:${dev.productId.toString(16)}`;
+      const seenGenericIdx = (genericSeqByVidPid.get(vp) || 0) + 1;
+      genericSeqByVidPid.set(vp, seenGenericIdx);
+      if (seenGenericIdx <= (matchedCountByVidPid.get(vp) || 0)) continue;
+
+      const vidPid = `${dev.vendorId.toString(16).toUpperCase().padStart(4, "0")}:${dev.productId.toString(16).toUpperCase().padStart(4, "0")}`;
+      catalog.push({
+        id: `generic:${gKey}`,
+        kind: "generic",
+        brand: info.manufacturer || "Generic HID",
+        name: seenGenericIdx > 1 ? `${dev.productName} (#${seenGenericIdx})` : dev.productName,
+        vendorId: dev.vendorId,
+        productId: dev.productId,
+        badge: "Universal",
+        subtitle: `${vidPid} · OS Controls`,
+        device: dev,
+        score: 0,
+        interfaces: devices.filter((d) => physicalInterfaceKey(d) === gKey).map((d) => d._info),
+      });
+    }
+
     const sentinel = catalog.filter((c) => c.kind === "sentinel");
     const generic = catalog.filter((c) => c.kind === "generic");
     return [...sentinel, ...matched, ...generic];

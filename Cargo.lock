@@ -1275,7 +1275,7 @@ dependencies = [
 
 [[package]]
 name = "omnimouse"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "http",
  "serde",

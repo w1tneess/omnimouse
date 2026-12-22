@@ -18,7 +18,7 @@
         </div>
         <div class="brand-text">
           <span class="brand-title">OmniMouse</span>
-          <span class="brand-sub">v1.0.1 · 65+ brands</span>
+          <span class="brand-sub">v1.0.2 · 65+ brands</span>
         </div>
         <button class="icon-btn sidebar-toggle" id="sidebar-toggle" title="Collapse sidebar (Ctrl+B)" aria-label="Collapse sidebar">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -113,7 +113,7 @@
     <div class="main-col">
       <header class="topbar">
         <div class="topbar-left">
-          <div class="crumb">Cosmic Byte Sentinel <span class="sep">/</span> <span id="crumb-page">Overview</span></div>
+          <div class="crumb"><span id="crumb-brand">Cosmic Byte Sentinel</span> <span class="sep">/</span> <span id="crumb-page">Overview</span></div>
           <div class="title-row">
             <h1 id="device-title">Cosmic Byte Sentinel</h1>
             <span class="badge is-accent mono" id="badge-model">M019 · PMW3325</span>
@@ -132,7 +132,7 @@
             <svg class="select-caret" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
           <label class="switch-inline" title="Automatically write changes to the mouse">
-            <button type="button" class="switch" id="auto-apply-toggle" role="switch" aria-checked="false"></button>
+            <button type="button" class="switch" id="auto-apply-toggle" role="switch" aria-checked="false" aria-label="Auto-apply changes to mouse"></button>
             <span>Auto-apply</span>
           </label>
           <button class="om-btn is-primary" id="btn-apply-all" title="Apply profile to mouse (Ctrl+S)">
@@ -164,9 +164,9 @@
               <div class="mouse-hover-pill hidden" id="overview-hover-pill"></div>
               <div class="stage-footer">
                 <div class="stage-dpi-stepper">
-                  <button class="step-btn" id="ov-dpi-minus" title="Decrease active DPI">−</button>
+                  <button class="step-btn" id="ov-dpi-minus" title="Decrease active DPI" aria-label="Decrease active DPI">−</button>
                   <span class="stage-dpi mono" id="overview-dpi-readout">2000 DPI</span>
-                  <button class="step-btn" id="ov-dpi-plus" title="Increase active DPI">+</button>
+                  <button class="step-btn" id="ov-dpi-plus" title="Increase active DPI" aria-label="Increase active DPI">+</button>
                 </div>
                 <span class="stage-hint">Hover pins to inspect · click to remap</span>
               </div>
@@ -287,7 +287,7 @@
                 <div class="summary-chips" id="overview-summary-chips"></div>
                 <div class="divider"></div>
                 <div class="btn-row wrap" id="profile-actions">
-                  <input type="text" class="om-input" id="profile-rename-input" placeholder="Profile name" maxlength="24" />
+                  <input type="text" class="om-input" id="profile-rename-input" placeholder="Profile name" aria-label="Profile name" maxlength="24" />
                   <button class="om-btn is-sm" id="btn-rename-profile">Rename</button>
                   <button class="om-btn is-sm" id="btn-import-psf">Import .psf</button>
                   <button class="om-btn is-sm" id="btn-export-json">Export JSON</button>
@@ -383,7 +383,7 @@
                     <span class="setting-title">Turn off LEDs while moving</span>
                     <span class="setting-desc">Conserves wireless battery during active play</span>
                   </div>
-                  <button type="button" class="switch" id="sw-move-led" role="switch" aria-checked="true"></button>
+                  <button type="button" class="switch" id="sw-move-led" role="switch" aria-checked="true" aria-label="Turn off LEDs while moving"></button>
                 </div>
 
                 <div class="poll-battery-hint hidden" id="move-led-hint">Note: "Turn off LEDs while moving" is ON — physical LEDs dim during motion to save battery.</div>
@@ -429,7 +429,7 @@
                   </div>
                   <span class="mono readout-pill" id="debounce-readout">0 ms</span>
                 </div>
-                <input type="range" class="om-range" id="range-debounce" min="0" max="30" step="2" value="0" />
+                <input type="range" class="om-range" id="range-debounce" min="0" max="30" step="2" value="0" aria-label="Button debounce time in milliseconds" />
               </div>
             </div>
 
@@ -449,7 +449,7 @@
                   </div>
                   <span class="mono readout-pill" id="sleep-readout">3 min</span>
                 </div>
-                <input type="range" class="om-range" id="range-sleep" min="3" max="10" step="1" value="3" />
+                <input type="range" class="om-range" id="range-sleep" min="3" max="10" step="1" value="3" aria-label="Auto-sleep idle timeout in minutes" />
               </div>
 
               <div class="setting-row">
@@ -457,7 +457,7 @@
                   <span class="setting-title">Turn off LEDs while moving</span>
                   <span class="setting-desc">Extends 2.4 GHz battery runtime</span>
                 </div>
-                <button type="button" class="switch" id="sw-perf-move-led" role="switch" aria-checked="true"></button>
+                <button type="button" class="switch" id="sw-perf-move-led" role="switch" aria-checked="true" aria-label="Turn off LEDs while moving"></button>
               </div>
 
               <div class="setting-row">
@@ -465,7 +465,7 @@
                   <span class="setting-title">Wake up mouse on movement</span>
                   <span class="setting-desc">Automatically reconnect when lifted or moved</span>
                 </div>
-                <button type="button" class="switch" id="sw-motion-wake" role="switch" aria-checked="true"></button>
+                <button type="button" class="switch" id="sw-motion-wake" role="switch" aria-checked="true" aria-label="Wake up mouse on movement"></button>
               </div>
             </div>
           </div>
@@ -585,7 +585,7 @@
                   <span class="setting-title">Pointer speed</span>
                   <span class="mono readout-pill" id="win-speed-readout">10 / 20</span>
                 </div>
-                <input type="range" class="om-range" id="win-speed" min="1" max="20" step="1" value="10" />
+                <input type="range" class="om-range" id="win-speed" min="1" max="20" step="1" value="10" aria-label="Windows pointer speed" />
               </div>
 
               <div class="setting-row">
@@ -593,7 +593,7 @@
                   <span class="setting-title">Enhance pointer precision</span>
                   <span class="setting-desc">Windows mouse acceleration curve</span>
                 </div>
-                <button type="button" class="switch" id="win-accel" role="switch" aria-checked="false"></button>
+                <button type="button" class="switch" id="win-accel" role="switch" aria-checked="false" aria-label="Enhance pointer precision"></button>
               </div>
 
               <div class="setting-row">
@@ -601,7 +601,7 @@
                   <span class="setting-title">Swap primary buttons</span>
                   <span class="setting-desc">Left-handed button layout</span>
                 </div>
-                <button type="button" class="switch" id="win-swap" role="switch" aria-checked="false"></button>
+                <button type="button" class="switch" id="win-swap" role="switch" aria-checked="false" aria-label="Swap primary buttons"></button>
               </div>
 
               <div class="setting-row">
@@ -609,7 +609,7 @@
                   <span class="setting-title">Scroll one full page</span>
                   <span class="setting-desc">Override line-based scrolling</span>
                 </div>
-                <button type="button" class="switch" id="win-page" role="switch" aria-checked="false"></button>
+                <button type="button" class="switch" id="win-page" role="switch" aria-checked="false" aria-label="Scroll one full page"></button>
               </div>
 
               <div class="setting-row is-stack" id="win-lines-row">
@@ -617,7 +617,7 @@
                   <span class="setting-title">Scroll wheel lines</span>
                   <span class="mono readout-pill" id="win-lines-readout">3 lines</span>
                 </div>
-                <input type="range" class="om-range" id="win-lines" min="1" max="100" step="1" value="3" />
+                <input type="range" class="om-range" id="win-lines" min="1" max="100" step="1" value="3" aria-label="Scroll wheel lines" />
               </div>
 
               <div class="setting-row is-stack">
@@ -625,7 +625,7 @@
                   <span class="setting-title">Double-click speed</span>
                   <span class="mono readout-pill" id="win-dbl-readout">500 ms</span>
                 </div>
-                <input type="range" class="om-range" id="win-dbl" min="200" max="900" step="10" value="500" />
+                <input type="range" class="om-range" id="win-dbl" min="200" max="900" step="10" value="500" aria-label="Double-click speed in milliseconds" />
               </div>
 
               <div class="btn-row wrap top-gap">
@@ -647,14 +647,14 @@
                     <span class="setting-title">Minimize to system tray</span>
                     <span class="setting-desc">Opt-in tray icon showing live battery % tooltip</span>
                   </div>
-                  <button type="button" class="switch" id="sw-tray-mode" role="switch" aria-checked="false"></button>
+                  <button type="button" class="switch" id="sw-tray-mode" role="switch" aria-checked="false" aria-label="Minimize to system tray"></button>
                 </div>
                 <div class="setting-row">
                   <div class="setting-meta">
                     <span class="setting-title">Low-battery alert (≤ 20%)</span>
                     <span class="setting-desc">Windows notification when tray mode is active</span>
                   </div>
-                  <button type="button" class="switch" id="sw-low-batt" role="switch" aria-checked="true"></button>
+                  <button type="button" class="switch" id="sw-low-batt" role="switch" aria-checked="true" aria-label="Low-battery alert at or below 20%"></button>
                 </div>
                 <div class="divider"></div>
                 <div class="btn-row wrap">
@@ -669,7 +669,7 @@
                     <h2>Per-app profile auto-switching</h2>
                     <p>Opt-in foreground .exe watcher (runs only while app or tray is open)</p>
                   </div>
-                  <button type="button" class="switch" id="sw-auto-switch" role="switch" aria-checked="false"></button>
+                  <button type="button" class="switch" id="sw-auto-switch" role="switch" aria-checked="false" aria-label="Enable per-app profile auto-switching"></button>
                 </div>
                 <div class="form-row">
                   <label>Default fallback profile
@@ -712,7 +712,7 @@
                 <div class="panel-head">
                   <div>
                     <h2>Appearance</h2>
-                    <p>Choose an accent theme for Sentinel Control</p>
+                    <p>Choose an accent theme for OmniMouse</p>
                   </div>
                 </div>
                 <div class="theme-gallery" id="theme-gallery"></div>
@@ -765,7 +765,7 @@
     <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Quick command palette">
       <div class="cmd-input-row">
         <img src="./logo.svg" alt="" width="20" height="20" />
-        <input type="text" id="cmd-input" placeholder="Search actions, LED modes, DPI, polling rate, profiles…" autocomplete="off" />
+        <input type="text" id="cmd-input" placeholder="Search actions, LED modes, DPI, polling rate, profiles…" aria-label="Search commands" autocomplete="off" />
         <kbd>Esc</kbd>
       </div>
       <div class="cmd-list" id="cmd-list"></div>
